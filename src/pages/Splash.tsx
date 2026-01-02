@@ -16,7 +16,7 @@ export default function Splash() {
   ];
 
   useEffect(() => {
-    const duration = 20000; // 20 seconds
+    const duration = 3000; // 3 seconds
     const interval = 50;
     const increment = (100 / duration) * interval;
     const phaseInterval = duration / phases.length;
