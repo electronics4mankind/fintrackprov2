@@ -1,0 +1,406 @@
+import { useState, useMemo } from 'react';
+import { motion } from 'framer-motion';
+import { 
+  Download, 
+  Filter, 
+  Search, 
+  Calendar, 
+  TrendingUp, 
+  TrendingDown,
+  Trash2,
+  Tag,
+  ChevronDown,
+  FileJson,
+  FileSpreadsheet,
+  SortAsc,
+  SortDesc
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { TransactionCard } from '@/components/transactions/TransactionCard';
+import { useApp } from '@/contexts/AppContext';
+import { TransactionType, Category, CATEGORY_INFO, DateRange } from '@/types';
+import { format, isWithinInterval, startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
+import { toast } from '@/hooks/use-toast';
+
+type SortField = 'date' | 'amount' | 'category';
+type SortOrder = 'asc' | 'desc';
+type DatePreset = 'today' | 'week' | 'month' | 'year' | 'custom';
+
+export default function Reports() {
+  const { transactions, deleteTransactions, formatAmount } = useApp();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<TransactionType | 'all'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
+  const [datePreset, setDatePreset] = useState<DatePreset>('month');
+  const [dateRange, setDateRange] = useState<DateRange>({
+    from: startOfMonth(new Date()),
+    to: endOfMonth(new Date()),
+  });
+  const [sortField, setSortField] = useState<SortField>('date');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
+
+  // Apply date preset
+  const handleDatePreset = (preset: DatePreset) => {
+    setDatePreset(preset);
+    const now = new Date();
+    
+    switch (preset) {
+      case 'today':
+        setDateRange({ from: startOfDay(now), to: endOfDay(now) });
+        break;
+      case 'week':
+        setDateRange({ from: subDays(now, 7), to: now });
+        break;
+      case 'month':
+        setDateRange({ from: startOfMonth(now), to: endOfMonth(now) });
+        break;
+      case 'year':
+        setDateRange({ from: startOfYear(now), to: endOfYear(now) });
+        break;
+    }
+  };
+
+  // Filter and sort transactions
+  const filteredTransactions = useMemo(() => {
+    let result = [...transactions];
+
+    // Search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(t => 
+        t.description.toLowerCase().includes(query) ||
+        t.remarks?.toLowerCase().includes(query) ||
+        CATEGORY_INFO[t.category].label.toLowerCase().includes(query)
+      );
+    }
+
+    // Type filter
+    if (typeFilter !== 'all') {
+      result = result.filter(t => t.type === typeFilter);
+    }
+
+    // Category filter
+    if (categoryFilter !== 'all') {
+      result = result.filter(t => t.category === categoryFilter);
+    }
+
+    // Date range filter
+    result = result.filter(t => 
+      isWithinInterval(new Date(t.date), {
+        start: startOfDay(dateRange.from),
+        end: endOfDay(dateRange.to),
+      })
+    );
+
+    // Sorting
+    result.sort((a, b) => {
+      let comparison = 0;
+      
+      switch (sortField) {
+        case 'date':
+          comparison = new Date(a.date).getTime() - new Date(b.date).getTime();
+          break;
+        case 'amount':
+          comparison = a.amount - b.amount;
+          break;
+        case 'category':
+          comparison = CATEGORY_INFO[a.category].label.localeCompare(CATEGORY_INFO[b.category].label);
+          break;
+      }
+      
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
+
+    return result;
+  }, [transactions, searchQuery, typeFilter, categoryFilter, dateRange, sortField, sortOrder]);
+
+  // Stats
+  const stats = useMemo(() => {
+    const income = filteredTransactions
+      .filter(t => t.type === 'income')
+      .reduce((sum, t) => sum + t.amount, 0);
+    const expenses = filteredTransactions
+      .filter(t => t.type === 'expense')
+      .reduce((sum, t) => sum + t.amount, 0);
+    return { income, expenses, net: income - expenses };
+  }, [filteredTransactions]);
+
+  // Handle selection
+  const handleSelect = (id: string, selected: boolean) => {
+    setSelectedIds(prev => 
+      selected ? [...prev, id] : prev.filter(i => i !== id)
+    );
+  };
+
+  // Bulk delete
+  const handleBulkDelete = () => {
+    if (selectedIds.length === 0) return;
+    deleteTransactions(selectedIds);
+    setSelectedIds([]);
+    setSelectionMode(false);
+    toast({
+      title: 'Transactions deleted',
+      description: `${selectedIds.length} transactions have been removed.`,
+    });
+  };
+
+  // Export functions
+  const exportToCSV = () => {
+    const headers = ['Date', 'Type', 'Category', 'Description', 'Amount', 'From/To', 'Remarks'];
+    const rows = filteredTransactions.map(t => [
+      format(new Date(t.date), 'yyyy-MM-dd HH:mm'),
+      t.type,
+      CATEGORY_INFO[t.category].label,
+      t.description,
+      t.amount.toString(),
+      t.type === 'income' ? t.creditFrom : t.debitTo,
+      t.remarks || '',
+    ]);
+    
+    const csv = [headers, ...rows].map(row => row.map(cell => `"${cell || ''}"`).join(',')).join('\n');
+    downloadFile(csv, 'transactions.csv', 'text/csv');
+  };
+
+  const exportToJSON = () => {
+    const json = JSON.stringify(filteredTransactions, null, 2);
+    downloadFile(json, 'transactions.json', 'application/json');
+  };
+
+  const downloadFile = (content: string, filename: string, type: string) => {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({
+      title: 'Export successful',
+      description: `Your data has been exported as ${filename}`,
+    });
+  };
+
+  return (
+    <AppLayout>
+      <div className="px-4 pt-6 pb-4 space-y-4">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-display font-bold">Reports</h1>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectionMode(!selectionMode);
+                setSelectedIds([]);
+              }}
+              className="border-white/10"
+            >
+              {selectionMode ? 'Cancel' : 'Select'}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="border-white/10">
+                  <Download className="w-4 h-4 mr-2" />
+                  Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="bg-card border-white/10">
+                <DropdownMenuItem onClick={exportToCSV}>
+                  <FileSpreadsheet className="w-4 h-4 mr-2" />
+                  Export CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={exportToJSON}>
+                  <FileJson className="w-4 h-4 mr-2" />
+                  Export JSON
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="glass-card p-3 text-center">
+            <TrendingUp className="w-4 h-4 mx-auto text-income mb-1" />
+            <p className="text-sm font-semibold text-income">{formatAmount(stats.income)}</p>
+            <p className="text-xs text-muted-foreground">Income</p>
+          </div>
+          <div className="glass-card p-3 text-center">
+            <TrendingDown className="w-4 h-4 mx-auto text-expense mb-1" />
+            <p className="text-sm font-semibold text-expense">{formatAmount(stats.expenses)}</p>
+            <p className="text-xs text-muted-foreground">Expenses</p>
+          </div>
+          <div className="glass-card p-3 text-center">
+            <p className={`text-sm font-semibold ${stats.net >= 0 ? 'text-income' : 'text-expense'}`}>
+              {formatAmount(Math.abs(stats.net))}
+            </p>
+            <p className="text-xs text-muted-foreground">Net {stats.net >= 0 ? 'Saved' : 'Spent'}</p>
+          </div>
+        </div>
+
+        {/* Search & Filters */}
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search transactions..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 bg-white/5 border-white/10"
+            />
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {/* Date Presets */}
+            <div className="flex gap-1 p-1 bg-white/5 rounded-lg shrink-0">
+              {(['today', 'week', 'month', 'year'] as DatePreset[]).map((preset) => (
+                <button
+                  key={preset}
+                  onClick={() => handleDatePreset(preset)}
+                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                    datePreset === preset
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {preset.charAt(0).toUpperCase() + preset.slice(1)}
+                </button>
+              ))}
+            </div>
+
+            {/* Custom Date Range */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="border-white/10 shrink-0">
+                  <Calendar className="w-4 h-4 mr-2" />
+                  {format(dateRange.from, 'MMM d')} - {format(dateRange.to, 'MMM d')}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 bg-card border-white/10" align="start">
+                <CalendarComponent
+                  mode="range"
+                  selected={{ from: dateRange.from, to: dateRange.to }}
+                  onSelect={(range) => {
+                    if (range?.from && range?.to) {
+                      setDateRange({ from: range.from, to: range.to });
+                      setDatePreset('custom');
+                    }
+                  }}
+                  className="pointer-events-auto"
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="flex gap-2">
+            {/* Type Filter */}
+            <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as any)}>
+              <SelectTrigger className="w-32 bg-white/5 border-white/10">
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent className="bg-card border-white/10">
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="income">Income</SelectItem>
+                <SelectItem value="expense">Expense</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Category Filter */}
+            <Select value={categoryFilter} onValueChange={(v) => setCategoryFilter(v as any)}>
+              <SelectTrigger className="flex-1 bg-white/5 border-white/10">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent className="bg-card border-white/10">
+                <SelectItem value="all">All Categories</SelectItem>
+                {Object.entries(CATEGORY_INFO).map(([key, info]) => (
+                  <SelectItem key={key} value={key}>
+                    {info.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Sort */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="border-white/10 shrink-0">
+                  {sortOrder === 'asc' ? <SortAsc className="w-4 h-4" /> : <SortDesc className="w-4 h-4" />}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="bg-card border-white/10">
+                <DropdownMenuItem onClick={() => { setSortField('date'); setSortOrder('desc'); }}>
+                  Date (Newest)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { setSortField('date'); setSortOrder('asc'); }}>
+                  Date (Oldest)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { setSortField('amount'); setSortOrder('desc'); }}>
+                  Amount (High-Low)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { setSortField('amount'); setSortOrder('asc'); }}>
+                  Amount (Low-High)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { setSortField('category'); setSortOrder('asc'); }}>
+                  Category (A-Z)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+
+        {/* Bulk Actions */}
+        {selectionMode && selectedIds.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center justify-between p-3 glass-card"
+          >
+            <span className="text-sm">{selectedIds.length} selected</span>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleBulkDelete}
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete
+            </Button>
+          </motion.div>
+        )}
+
+        {/* Transaction List */}
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            {filteredTransactions.length} transaction{filteredTransactions.length !== 1 ? 's' : ''}
+          </p>
+          
+          {filteredTransactions.length > 0 ? (
+            filteredTransactions.map((transaction) => (
+              <TransactionCard
+                key={transaction.id}
+                transaction={transaction}
+                selectionMode={selectionMode}
+                isSelected={selectedIds.includes(transaction.id)}
+                onSelect={handleSelect}
+              />
+            ))
+          ) : (
+            <div className="glass-card p-8 text-center">
+              <Filter className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+              <p className="text-muted-foreground">No transactions found</p>
+              <p className="text-sm text-muted-foreground">Try adjusting your filters</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </AppLayout>
+  );
+}

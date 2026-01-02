@@ -1,0 +1,199 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Settings as SettingsIcon, Globe, User, Bell, Shield, LogOut, ChevronRight, Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { useApp } from '@/contexts/AppContext';
+import { CURRENCIES, Currency } from '@/types';
+import { toast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+
+export default function Settings() {
+  const { user, currency, setCurrency, logout } = useApp();
+  const navigate = useNavigate();
+  const [showCurrencyModal, setShowCurrencyModal] = useState(false);
+  const [notifications, setNotifications] = useState(true);
+
+  const handleCurrencyChange = (newCurrency: Currency) => {
+    setCurrency(newCurrency);
+    setShowCurrencyModal(false);
+    toast({
+      title: 'Currency updated',
+      description: `Your currency has been set to ${newCurrency.name} (${newCurrency.symbol})`,
+    });
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/auth');
+  };
+
+  const settingsSections = [
+    {
+      title: 'Preferences',
+      items: [
+        {
+          icon: Globe,
+          label: 'Currency',
+          value: `${currency.symbol} ${currency.code}`,
+          onClick: () => setShowCurrencyModal(true),
+        },
+      ],
+    },
+    {
+      title: 'Account',
+      items: [
+        {
+          icon: User,
+          label: 'Profile',
+          value: user?.email || '',
+          onClick: () => {},
+        },
+        {
+          icon: Bell,
+          label: 'Notifications',
+          toggle: true,
+          checked: notifications,
+          onToggle: setNotifications,
+        },
+      ],
+    },
+    {
+      title: 'Security',
+      items: [
+        {
+          icon: Shield,
+          label: 'Change Password',
+          onClick: () => {},
+        },
+      ],
+    },
+  ];
+
+  return (
+    <AppLayout>
+      <div className="px-4 pt-6 pb-4 space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center">
+            <SettingsIcon className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-display font-bold">Settings</h1>
+            <p className="text-muted-foreground text-sm">Manage your preferences</p>
+          </div>
+        </div>
+
+        {/* User Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card p-4 flex items-center gap-4"
+        >
+          <div className="w-14 h-14 rounded-full bg-primary/20 flex items-center justify-center">
+            <span className="text-xl font-display font-bold text-primary">
+              {user?.name?.charAt(0).toUpperCase() || 'U'}
+            </span>
+          </div>
+          <div className="flex-1">
+            <p className="font-semibold">{user?.name || 'User'}</p>
+            <p className="text-sm text-muted-foreground">{user?.email}</p>
+          </div>
+        </motion.div>
+
+        {/* Settings Sections */}
+        {settingsSections.map((section, sectionIndex) => (
+          <motion.div
+            key={section.title}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: sectionIndex * 0.1 }}
+          >
+            <h2 className="text-sm font-medium text-muted-foreground mb-3">{section.title}</h2>
+            <div className="glass-card divide-y divide-white/5">
+              {section.items.map((item) => (
+                <div
+                  key={item.label}
+                  className={cn(
+                    'flex items-center justify-between p-4',
+                    item.onClick && !item.toggle && 'cursor-pointer hover:bg-white/5'
+                  )}
+                  onClick={item.toggle ? undefined : item.onClick}
+                >
+                  <div className="flex items-center gap-3">
+                    <item.icon className="w-5 h-5 text-muted-foreground" />
+                    <span>{item.label}</span>
+                  </div>
+                  
+                  {item.toggle ? (
+                    <Switch checked={item.checked} onCheckedChange={item.onToggle} />
+                  ) : (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      {item.value && <span className="text-sm">{item.value}</span>}
+                      <ChevronRight className="w-4 h-4" />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        ))}
+
+        {/* Logout */}
+        <Button
+          variant="outline"
+          onClick={handleLogout}
+          className="w-full border-expense/30 text-expense hover:bg-expense/10"
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          Logout
+        </Button>
+
+        {/* Version */}
+        <p className="text-center text-xs text-muted-foreground">
+          FinTrack v1.0.0
+        </p>
+      </div>
+
+      {/* Currency Modal */}
+      <Dialog open={showCurrencyModal} onOpenChange={setShowCurrencyModal}>
+        <DialogContent className="bg-card border-white/10 max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display">Select Currency</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            {CURRENCIES.map((curr) => (
+              <button
+                key={curr.code}
+                onClick={() => handleCurrencyChange(curr)}
+                className={cn(
+                  'w-full flex items-center justify-between p-3 rounded-xl transition-colors',
+                  currency.code === curr.code
+                    ? 'bg-primary/20 border border-primary/30'
+                    : 'hover:bg-white/5'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-xl font-semibold w-10">{curr.symbol}</span>
+                  <div className="text-left">
+                    <p className="font-medium">{curr.code}</p>
+                    <p className="text-sm text-muted-foreground">{curr.name}</p>
+                  </div>
+                </div>
+                {currency.code === curr.code && (
+                  <Check className="w-5 h-5 text-primary" />
+                )}
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </AppLayout>
+  );
+}
