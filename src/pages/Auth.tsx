@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
@@ -7,14 +7,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
+import { z } from 'zod';
 
 type AuthMode = 'login' | 'signup';
 
+const emailSchema = z.string().email('Please enter a valid email address');
+const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
+
 export default function Auth() {
   const navigate = useNavigate();
-  const { login, signup, isAuthenticated } = useApp();
+  const { login, signup, isAuthenticated, isLoading } = useApp();
   const [mode, setMode] = useState<AuthMode>('login');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -24,16 +28,41 @@ export default function Auth() {
     confirmPassword: '',
   });
 
-  // Redirect if already authenticated
-  if (isAuthenticated) {
-    navigate('/dashboard', { replace: true });
-  }
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, isLoading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
+      // Validate email
+      const emailResult = emailSchema.safeParse(formData.email);
+      if (!emailResult.success) {
+        toast({
+          title: 'Invalid email',
+          description: emailResult.error.errors[0].message,
+          variant: 'destructive',
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Validate password
+      const passwordResult = passwordSchema.safeParse(formData.password);
+      if (!passwordResult.success) {
+        toast({
+          title: 'Invalid password',
+          description: passwordResult.error.errors[0].message,
+          variant: 'destructive',
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
       if (mode === 'signup') {
         if (formData.password !== formData.confirmPassword) {
           toast({
@@ -41,36 +70,48 @@ export default function Auth() {
             description: 'Please make sure your passwords match.',
             variant: 'destructive',
           });
-          setIsLoading(false);
+          setIsSubmitting(false);
           return;
         }
 
-        if (formData.password.length < 6) {
+        if (!formData.name.trim()) {
           toast({
-            title: 'Password too short',
-            description: 'Password must be at least 6 characters.',
+            title: 'Name required',
+            description: 'Please enter your name.',
             variant: 'destructive',
           });
-          setIsLoading(false);
+          setIsSubmitting(false);
           return;
         }
 
-        const success = await signup(formData.name, formData.email, formData.password);
-        if (success) {
+        const result = await signup(formData.name.trim(), formData.email.trim(), formData.password);
+        if (result.success) {
           toast({
             title: 'Welcome to FinTrack!',
             description: 'Your account has been created successfully.',
           });
           navigate('/dashboard');
+        } else {
+          toast({
+            title: 'Signup failed',
+            description: result.error || 'Something went wrong. Please try again.',
+            variant: 'destructive',
+          });
         }
       } else {
-        const success = await login(formData.email, formData.password);
-        if (success) {
+        const result = await login(formData.email.trim(), formData.password);
+        if (result.success) {
           toast({
             title: 'Welcome back!',
             description: 'You have successfully logged in.',
           });
           navigate('/dashboard');
+        } else {
+          toast({
+            title: 'Login failed',
+            description: result.error || 'Invalid email or password.',
+            variant: 'destructive',
+          });
         }
       }
     } catch (error) {
@@ -80,9 +121,17 @@ export default function Auth() {
         variant: 'destructive',
       });
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6 relative overflow-hidden">
@@ -226,10 +275,10 @@ export default function Auth() {
 
               <Button
                 type="submit"
-                disabled={isLoading}
+                disabled={isSubmitting}
                 className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
               >
-                {isLoading ? (
+                {isSubmitting ? (
                   <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                 ) : (
                   <>
@@ -240,13 +289,6 @@ export default function Auth() {
               </Button>
             </motion.form>
           </AnimatePresence>
-
-          {mode === 'login' && (
-            <p className="text-center text-sm text-muted-foreground mt-6">
-              Forgot your password?{' '}
-              <button className="text-primary hover:underline">Reset it</button>
-            </p>
-          )}
         </div>
 
         <p className="text-center text-sm text-muted-foreground mt-6">

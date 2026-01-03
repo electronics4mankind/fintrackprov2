@@ -8,21 +8,22 @@ import {
   ArrowUpRight, 
   ArrowDownRight,
   Sparkles,
-  ChevronRight,
-  LogOut
+  ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/contexts/AppContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
-import { AddTransactionModal } from '@/components/transactions/AddTransactionModal';
-import { format, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { TransactionModal } from '@/components/transactions/TransactionModal';
+import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
+import { Transaction } from '@/types';
 
 export default function Dashboard() {
-  const { user, transactions, formatAmount, insights, logout } = useApp();
+  const { user, transactions, formatAmount, insights, isLoading } = useApp();
   const navigate = useNavigate();
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
 
   // Calculate stats for current month
   const monthlyStats = useMemo(() => {
@@ -55,10 +56,25 @@ export default function Dashboard() {
       .slice(0, 5);
   }, [transactions]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/auth');
+  const handleTransactionClick = (transaction: Transaction) => {
+    setEditingTransaction(transaction);
+    setShowModal(true);
   };
+
+  const handleAddNew = () => {
+    setEditingTransaction(undefined);
+    setShowModal(true);
+  };
+
+  if (isLoading) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
@@ -69,14 +85,6 @@ export default function Dashboard() {
             <p className="text-muted-foreground">Welcome back,</p>
             <h1 className="text-2xl font-display font-bold">{user?.name || 'User'}</h1>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleLogout}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <LogOut className="w-5 h-5" />
-          </Button>
         </div>
 
         {/* Balance Card */}
@@ -193,7 +201,11 @@ export default function Dashboard() {
           {recentTransactions.length > 0 ? (
             <div className="space-y-3">
               {recentTransactions.map((transaction) => (
-                <TransactionCard key={transaction.id} transaction={transaction} />
+                <TransactionCard 
+                  key={transaction.id} 
+                  transaction={transaction}
+                  onClick={() => handleTransactionClick(transaction)}
+                />
               ))}
             </div>
           ) : (
@@ -211,14 +223,18 @@ export default function Dashboard() {
           animate={{ scale: 1 }}
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.95 }}
-          onClick={() => setShowAddModal(true)}
+          onClick={handleAddNew}
           className="fixed bottom-24 right-6 w-14 h-14 rounded-full bg-primary shadow-xl shadow-primary/30 flex items-center justify-center z-40"
         >
           <Plus className="w-7 h-7 text-primary-foreground" />
         </motion.button>
       </div>
 
-      <AddTransactionModal open={showAddModal} onClose={() => setShowAddModal(false)} />
+      <TransactionModal 
+        open={showModal} 
+        onClose={() => { setShowModal(false); setEditingTransaction(undefined); }}
+        transaction={editingTransaction}
+      />
     </AppLayout>
   );
 }

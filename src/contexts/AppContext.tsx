@@ -1,86 +1,33 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Transaction, Budget, User, Currency, CURRENCIES, AIInsight } from '@/types';
+import { supabase } from '@/integrations/supabase/client';
+import { Session } from '@supabase/supabase-js';
 
 interface AppContextType {
   user: User | null;
+  session: Session | null;
   setUser: (user: User | null) => void;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
-  signup: (name: string, email: string, password: string) => Promise<boolean>;
-  logout: () => void;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
   transactions: Transaction[];
-  addTransaction: (transaction: Omit<Transaction, 'id'>) => void;
-  updateTransaction: (id: string, transaction: Partial<Transaction>) => void;
-  deleteTransaction: (id: string) => void;
-  deleteTransactions: (ids: string[]) => void;
+  addTransaction: (transaction: Omit<Transaction, 'id'>) => Promise<void>;
+  updateTransaction: (id: string, transaction: Partial<Transaction>) => Promise<void>;
+  deleteTransaction: (id: string) => Promise<void>;
+  deleteTransactions: (ids: string[]) => Promise<void>;
   budgets: Budget[];
-  addBudget: (budget: Omit<Budget, 'id'>) => void;
-  updateBudget: (id: string, budget: Partial<Budget>) => void;
+  addBudget: (budget: Omit<Budget, 'id'>) => Promise<void>;
+  updateBudget: (id: string, budget: Partial<Budget>) => Promise<void>;
   currency: Currency;
   setCurrency: (currency: Currency) => void;
   insights: AIInsight[];
   formatAmount: (amount: number) => string;
+  refreshTransactions: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
-
-const generateId = () => Math.random().toString(36).substr(2, 9);
-
-// Sample data for demo
-const sampleTransactions: Transaction[] = [
-  {
-    id: '1',
-    type: 'income',
-    amount: 5000,
-    category: 'salary',
-    description: 'Monthly Salary',
-    date: new Date(2026, 0, 1),
-    creditFrom: 'ABC Company',
-  },
-  {
-    id: '2',
-    type: 'expense',
-    amount: 1200,
-    category: 'rent',
-    description: 'Monthly Rent',
-    date: new Date(2026, 0, 2),
-    debitTo: 'Landlord',
-  },
-  {
-    id: '3',
-    type: 'expense',
-    amount: 150,
-    category: 'food',
-    description: 'Grocery Shopping',
-    date: new Date(2026, 0, 2),
-    debitTo: 'Supermarket',
-  },
-  {
-    id: '4',
-    type: 'expense',
-    amount: 50,
-    category: 'transport',
-    description: 'Fuel',
-    date: new Date(2026, 0, 2),
-    debitTo: 'Gas Station',
-  },
-  {
-    id: '5',
-    type: 'income',
-    amount: 500,
-    category: 'freelance',
-    description: 'Web Design Project',
-    date: new Date(2025, 11, 28),
-    creditFrom: 'Client XYZ',
-  },
-];
-
-const sampleBudgets: Budget[] = [
-  { id: '1', category: 'food', limit: 500, spent: 150, month: '2026-01' },
-  { id: '2', category: 'transport', limit: 200, spent: 50, month: '2026-01' },
-  { id: '3', category: 'entertainment', limit: 300, spent: 0, month: '2026-01' },
-  { id: '4', category: 'shopping', limit: 400, spent: 0, month: '2026-01' },
-];
 
 const sampleInsights: AIInsight[] = [
   {
@@ -103,123 +50,289 @@ const sampleInsights: AIInsight[] = [
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
-  const [currency, setCurrency] = useState<Currency>(CURRENCIES[0]);
+  const [currency, setCurrencyState] = useState<Currency>(CURRENCIES.find(c => c.code === 'INR') || CURRENCIES[0]);
   const [insights] = useState<AIInsight[]>(sampleInsights);
 
+  // Initialize auth state
   useEffect(() => {
-    const savedUser = localStorage.getItem('fintrack_user');
-    const savedCurrency = localStorage.getItem('fintrack_currency');
-    const savedTransactions = localStorage.getItem('fintrack_transactions');
-    const savedBudgets = localStorage.getItem('fintrack_budgets');
+    supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      if (session?.user) {
+        setUser({
+          id: session.user.id,
+          name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'User',
+          email: session.user.email || '',
+          currency: currency,
+          createdAt: new Date(session.user.created_at),
+        });
+      } else {
+        setUser(null);
+      }
+    });
 
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
-    if (savedCurrency) {
-      setCurrency(JSON.parse(savedCurrency));
-    }
-    if (savedTransactions) {
-      const parsed = JSON.parse(savedTransactions);
-      setTransactions(parsed.map((t: any) => ({ ...t, date: new Date(t.date) })));
-    }
-    if (savedBudgets) {
-      setBudgets(JSON.parse(savedBudgets));
-    }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session?.user) {
+        setUser({
+          id: session.user.id,
+          name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'User',
+          email: session.user.email || '',
+          currency: currency,
+          createdAt: new Date(session.user.created_at),
+        });
+        // Load user's currency preference
+        setTimeout(() => loadUserProfile(session.user.id), 0);
+      }
+      setIsLoading(false);
+    });
   }, []);
 
+  // Load transactions when user changes
   useEffect(() => {
-    localStorage.setItem('fintrack_currency', JSON.stringify(currency));
-  }, [currency]);
-
-  useEffect(() => {
-    if (transactions.length > 0) {
-      localStorage.setItem('fintrack_transactions', JSON.stringify(transactions));
+    if (session?.user) {
+      refreshTransactions();
+      loadBudgets();
+    } else {
+      setTransactions([]);
+      setBudgets([]);
     }
-  }, [transactions]);
+  }, [session]);
 
-  useEffect(() => {
-    if (budgets.length > 0) {
-      localStorage.setItem('fintrack_budgets', JSON.stringify(budgets));
+  const loadUserProfile = async (userId: string) => {
+    const { data } = await supabase
+      .from('profiles')
+      .select('currency_code')
+      .eq('user_id', userId)
+      .maybeSingle();
+    
+    if (data?.currency_code) {
+      const userCurrency = CURRENCIES.find(c => c.code === data.currency_code);
+      if (userCurrency) {
+        setCurrencyState(userCurrency);
+      }
     }
-  }, [budgets]);
-
-  const login = async (email: string, password: string): Promise<boolean> => {
-    // Simulated login - in production, this would call an API
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const newUser: User = {
-      id: generateId(),
-      name: email.split('@')[0],
-      email,
-      currency: CURRENCIES[0],
-      createdAt: new Date(),
-    };
-    
-    setUser(newUser);
-    setTransactions(sampleTransactions);
-    setBudgets(sampleBudgets);
-    localStorage.setItem('fintrack_user', JSON.stringify(newUser));
-    return true;
   };
 
-  const signup = async (name: string, email: string, password: string): Promise<boolean> => {
-    await new Promise(resolve => setTimeout(resolve, 1000));
+  const refreshTransactions = async () => {
+    if (!session?.user) return;
     
-    const newUser: User = {
-      id: generateId(),
-      name,
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('*')
+      .eq('user_id', session.user.id)
+      .order('date', { ascending: false });
+    
+    if (data && !error) {
+      setTransactions(data.map(t => ({
+        id: t.id,
+        type: t.type as 'income' | 'expense',
+        amount: Number(t.amount),
+        category: t.category as any,
+        description: t.description,
+        remarks: t.remarks || undefined,
+        date: new Date(t.date),
+        creditFrom: t.credit_from || undefined,
+        debitTo: t.debit_to || undefined,
+        isRecurring: t.is_recurring || false,
+        recurringFrequency: t.recurring_frequency as any,
+      })));
+    }
+  };
+
+  const loadBudgets = async () => {
+    if (!session?.user) return;
+    
+    const { data, error } = await supabase
+      .from('budgets')
+      .select('*')
+      .eq('user_id', session.user.id);
+    
+    if (data && !error) {
+      setBudgets(data.map(b => ({
+        id: b.id,
+        category: b.category as any,
+        limit: Number(b.budget_limit),
+        spent: Number(b.spent),
+        month: b.month,
+      })));
+    }
+  };
+
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    const { error } = await supabase.auth.signInWithPassword({
       email,
-      currency: CURRENCIES[0],
-      createdAt: new Date(),
-    };
+      password,
+    });
     
-    setUser(newUser);
+    if (error) {
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  };
+
+  const signup = async (name: string, email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    const redirectUrl = `${window.location.origin}/`;
+    
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: { name }
+      }
+    });
+    
+    if (error) {
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setSession(null);
     setTransactions([]);
     setBudgets([]);
-    localStorage.setItem('fintrack_user', JSON.stringify(newUser));
-    return true;
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('fintrack_user');
-  };
+  const addTransaction = async (transaction: Omit<Transaction, 'id'>) => {
+    if (!session?.user) return;
 
-  const addTransaction = (transaction: Omit<Transaction, 'id'>) => {
-    const newTransaction = { ...transaction, id: generateId() };
-    setTransactions(prev => [newTransaction, ...prev]);
+    const { error } = await supabase.from('transactions').insert({
+      user_id: session.user.id,
+      type: transaction.type,
+      amount: transaction.amount,
+      category: transaction.category,
+      description: transaction.description,
+      remarks: transaction.remarks,
+      date: transaction.date.toISOString(),
+      credit_from: transaction.creditFrom,
+      debit_to: transaction.debitTo,
+      is_recurring: transaction.isRecurring,
+      recurring_frequency: transaction.recurringFrequency,
+    });
 
-    // Update budget spent if expense
-    if (transaction.type === 'expense') {
-      const month = new Date(transaction.date).toISOString().slice(0, 7);
-      setBudgets(prev => prev.map(b => 
-        b.category === transaction.category && b.month === month
-          ? { ...b, spent: b.spent + transaction.amount }
-          : b
-      ));
+    if (!error) {
+      await refreshTransactions();
+      
+      // Update budget spent if expense
+      if (transaction.type === 'expense') {
+        const month = new Date(transaction.date).toISOString().slice(0, 7);
+        const budget = budgets.find(b => b.category === transaction.category && b.month === month);
+        if (budget) {
+          await supabase.from('budgets')
+            .update({ spent: budget.spent + transaction.amount })
+            .eq('id', budget.id);
+          await loadBudgets();
+        }
+      }
     }
   };
 
-  const updateTransaction = (id: string, updates: Partial<Transaction>) => {
-    setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
+  const updateTransaction = async (id: string, updates: Partial<Transaction>) => {
+    if (!session?.user) return;
+
+    const updateData: any = {};
+    if (updates.type !== undefined) updateData.type = updates.type;
+    if (updates.amount !== undefined) updateData.amount = updates.amount;
+    if (updates.category !== undefined) updateData.category = updates.category;
+    if (updates.description !== undefined) updateData.description = updates.description;
+    if (updates.remarks !== undefined) updateData.remarks = updates.remarks;
+    if (updates.date !== undefined) updateData.date = updates.date instanceof Date ? updates.date.toISOString() : updates.date;
+    if (updates.creditFrom !== undefined) updateData.credit_from = updates.creditFrom;
+    if (updates.debitTo !== undefined) updateData.debit_to = updates.debitTo;
+    if (updates.isRecurring !== undefined) updateData.is_recurring = updates.isRecurring;
+    if (updates.recurringFrequency !== undefined) updateData.recurring_frequency = updates.recurringFrequency;
+
+    const { error } = await supabase
+      .from('transactions')
+      .update(updateData)
+      .eq('id', id)
+      .eq('user_id', session.user.id);
+
+    if (!error) {
+      await refreshTransactions();
+    }
   };
 
-  const deleteTransaction = (id: string) => {
-    setTransactions(prev => prev.filter(t => t.id !== id));
+  const deleteTransaction = async (id: string) => {
+    if (!session?.user) return;
+
+    const { error } = await supabase
+      .from('transactions')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', session.user.id);
+
+    if (!error) {
+      await refreshTransactions();
+    }
   };
 
-  const deleteTransactions = (ids: string[]) => {
-    setTransactions(prev => prev.filter(t => !ids.includes(t.id)));
+  const deleteTransactions = async (ids: string[]) => {
+    if (!session?.user) return;
+
+    const { error } = await supabase
+      .from('transactions')
+      .delete()
+      .in('id', ids)
+      .eq('user_id', session.user.id);
+
+    if (!error) {
+      await refreshTransactions();
+    }
   };
 
-  const addBudget = (budget: Omit<Budget, 'id'>) => {
-    setBudgets(prev => [...prev, { ...budget, id: generateId() }]);
+  const addBudget = async (budget: Omit<Budget, 'id'>) => {
+    if (!session?.user) return;
+
+    const { error } = await supabase.from('budgets').insert({
+      user_id: session.user.id,
+      category: budget.category,
+      budget_limit: budget.limit,
+      spent: budget.spent,
+      month: budget.month,
+    });
+
+    if (!error) {
+      await loadBudgets();
+    }
   };
 
-  const updateBudget = (id: string, updates: Partial<Budget>) => {
-    setBudgets(prev => prev.map(b => b.id === id ? { ...b, ...updates } : b));
+  const updateBudget = async (id: string, updates: Partial<Budget>) => {
+    if (!session?.user) return;
+
+    const updateData: any = {};
+    if (updates.category !== undefined) updateData.category = updates.category;
+    if (updates.limit !== undefined) updateData.budget_limit = updates.limit;
+    if (updates.spent !== undefined) updateData.spent = updates.spent;
+    if (updates.month !== undefined) updateData.month = updates.month;
+
+    const { error } = await supabase
+      .from('budgets')
+      .update(updateData)
+      .eq('id', id)
+      .eq('user_id', session.user.id);
+
+    if (!error) {
+      await loadBudgets();
+    }
+  };
+
+  const setCurrency = async (newCurrency: Currency) => {
+    setCurrencyState(newCurrency);
+    
+    if (session?.user) {
+      await supabase
+        .from('profiles')
+        .update({ currency_code: newCurrency.code })
+        .eq('user_id', session.user.id);
+    }
   };
 
   const formatAmount = (amount: number) => {
@@ -230,8 +343,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         user,
+        session,
         setUser,
-        isAuthenticated: !!user,
+        isAuthenticated: !!session,
+        isLoading,
         login,
         signup,
         logout,
@@ -247,6 +362,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setCurrency,
         insights,
         formatAmount,
+        refreshTransactions,
       }}
     >
       {children}

@@ -14,6 +14,9 @@ import {
   Shield,
   PiggyBank,
   MoreHorizontal,
+  Users,
+  MapPin,
+  CreditCard,
   LucideIcon,
 } from 'lucide-react';
 import { Category, CATEGORY_INFO } from '@/types';
@@ -35,6 +38,9 @@ const iconMap: Record<string, LucideIcon> = {
   Shield,
   PiggyBank,
   MoreHorizontal,
+  Users,
+  MapPin,
+  CreditCard,
 };
 
 interface CategoryIconProps {
