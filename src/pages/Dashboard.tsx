@@ -15,6 +15,9 @@ import { useApp } from '@/contexts/AppContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { TransactionModal } from '@/components/transactions/TransactionModal';
+import { SpendingTrendsChart } from '@/components/charts/SpendingTrendsChart';
+import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
+import { useRecurringTransactions } from '@/hooks/useRecurringTransactions';
 import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Transaction } from '@/types';
@@ -24,6 +27,10 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
+  
+  // Initialize hooks for budget alerts and recurring transactions
+  useBudgetAlerts();
+  useRecurringTransactions();
 
   // Calculate stats for current month
   const monthlyStats = useMemo(() => {
@@ -154,6 +161,9 @@ export default function Dashboard() {
             <p className="text-xs text-muted-foreground">of income saved</p>
           </motion.div>
         </div>
+
+        {/* Spending Trends Chart */}
+        <SpendingTrendsChart />
 
         {/* AI Insights Preview */}
         {insights.length > 0 && (

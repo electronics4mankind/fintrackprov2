@@ -39,7 +39,11 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const incomeCategories: Category[] = ['salary', 'freelance', 'investment', 'gift', 'borrowed', 'other'];
-  const expenseCategories: Category[] = ['food', 'transport', 'local_travel', 'utilities', 'entertainment', 'shopping', 'health', 'education', 'rent', 'insurance', 'savings', 'credit_card_emi', 'other'];
+  const expenseCategories: Category[] = [
+    'food', 'transport', 'local_travel', 'utilities', 'entertainment', 
+    'shopping', 'health', 'education', 'rent', 'insurance', 'savings', 
+    'credit_card_emi', 'home_loan_emi', 'personal_loan_emi', 'other'
+  ];
 
   const categories = type === 'income' ? incomeCategories : expenseCategories;
 

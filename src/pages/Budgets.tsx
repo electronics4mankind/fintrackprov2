@@ -48,7 +48,11 @@ export default function Budgets() {
       .filter(b => b.month === currentMonth)
       .map(b => b.category);
     
-    const expenseCategories: Category[] = ['food', 'transport', 'utilities', 'entertainment', 'shopping', 'health', 'education', 'rent', 'insurance', 'other'];
+    const expenseCategories: Category[] = [
+      'food', 'transport', 'local_travel', 'utilities', 'entertainment', 
+      'shopping', 'health', 'education', 'rent', 'insurance', 'savings',
+      'credit_card_emi', 'home_loan_emi', 'personal_loan_emi', 'other'
+    ];
     return expenseCategories.filter(c => !budgetedCategories.includes(c));
   }, [budgets, currentMonth]);
 
