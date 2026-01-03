@@ -17,6 +17,8 @@ import {
   Users,
   MapPin,
   CreditCard,
+  Building,
+  Wallet,
   LucideIcon,
 } from 'lucide-react';
 import { Category, CATEGORY_INFO } from '@/types';
@@ -41,6 +43,8 @@ const iconMap: Record<string, LucideIcon> = {
   Users,
   MapPin,
   CreditCard,
+  Building,
+  Wallet,
 };
 
 interface CategoryIconProps {

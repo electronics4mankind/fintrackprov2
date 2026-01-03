@@ -18,6 +18,8 @@ export type Category =
   | 'insurance'
   | 'savings'
   | 'credit_card_emi'
+  | 'home_loan_emi'
+  | 'personal_loan_emi'
   | 'other';
 
 export interface Transaction {
@@ -103,5 +105,7 @@ export const CATEGORY_INFO: Record<Category, { label: string; icon: string; colo
   insurance: { label: 'Insurance', icon: 'Shield', color: 'text-teal-400' },
   savings: { label: 'Savings', icon: 'PiggyBank', color: 'text-lime-400' },
   credit_card_emi: { label: 'Credit Card EMI', icon: 'CreditCard', color: 'text-fuchsia-400' },
+  home_loan_emi: { label: 'Home Loan EMI', icon: 'Building', color: 'text-orange-500' },
+  personal_loan_emi: { label: 'Personal Loan EMI', icon: 'Wallet', color: 'text-cyan-500' },
   other: { label: 'Other', icon: 'MoreHorizontal', color: 'text-gray-400' },
 };
