@@ -5,8 +5,10 @@ export type Category =
   | 'freelance'
   | 'investment'
   | 'gift'
+  | 'borrowed'
   | 'food'
   | 'transport'
+  | 'local_travel'
   | 'utilities'
   | 'entertainment'
   | 'shopping'
@@ -15,6 +17,7 @@ export type Category =
   | 'rent'
   | 'insurance'
   | 'savings'
+  | 'credit_card_emi'
   | 'other';
 
 export interface Transaction {
@@ -87,8 +90,10 @@ export const CATEGORY_INFO: Record<Category, { label: string; icon: string; colo
   freelance: { label: 'Freelance', icon: 'Laptop', color: 'text-blue-400' },
   investment: { label: 'Investment', icon: 'TrendingUp', color: 'text-purple-400' },
   gift: { label: 'Gift', icon: 'Gift', color: 'text-pink-400' },
+  borrowed: { label: 'Borrowed', icon: 'Users', color: 'text-sky-400' },
   food: { label: 'Food & Dining', icon: 'Utensils', color: 'text-orange-400' },
   transport: { label: 'Transport', icon: 'Car', color: 'text-cyan-400' },
+  local_travel: { label: 'Local Travel', icon: 'MapPin', color: 'text-violet-400' },
   utilities: { label: 'Utilities', icon: 'Zap', color: 'text-yellow-400' },
   entertainment: { label: 'Entertainment', icon: 'Film', color: 'text-red-400' },
   shopping: { label: 'Shopping', icon: 'ShoppingBag', color: 'text-rose-400' },
@@ -97,5 +102,6 @@ export const CATEGORY_INFO: Record<Category, { label: string; icon: string; colo
   rent: { label: 'Rent', icon: 'Home', color: 'text-amber-400' },
   insurance: { label: 'Insurance', icon: 'Shield', color: 'text-teal-400' },
   savings: { label: 'Savings', icon: 'PiggyBank', color: 'text-lime-400' },
+  credit_card_emi: { label: 'Credit Card EMI', icon: 'CreditCard', color: 'text-fuchsia-400' },
   other: { label: 'Other', icon: 'MoreHorizontal', color: 'text-gray-400' },
 };

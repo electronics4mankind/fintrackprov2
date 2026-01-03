@@ -8,12 +8,11 @@ import {
   TrendingUp, 
   TrendingDown,
   Trash2,
-  Tag,
-  ChevronDown,
+  SortAsc,
+  SortDesc,
   FileJson,
   FileSpreadsheet,
-  SortAsc,
-  SortDesc
+  Wallet
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,17 +22,21 @@ import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
+import { TransactionModal } from '@/components/transactions/TransactionModal';
 import { useApp } from '@/contexts/AppContext';
-import { TransactionType, Category, CATEGORY_INFO, DateRange } from '@/types';
+import { TransactionType, Category, CATEGORY_INFO, DateRange, Transaction } from '@/types';
 import { format, isWithinInterval, startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
 import { toast } from '@/hooks/use-toast';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 
 type SortField = 'date' | 'amount' | 'category';
 type SortOrder = 'asc' | 'desc';
 type DatePreset = 'today' | 'week' | 'month' | 'year' | 'custom';
 
+const COLORS = ['#22c55e', '#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+
 export default function Reports() {
-  const { transactions, deleteTransactions, formatAmount } = useApp();
+  const { transactions, deleteTransactions, formatAmount, currency } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TransactionType | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
@@ -46,6 +49,8 @@ export default function Reports() {
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
+  const [showModal, setShowModal] = useState(false);
 
   // Apply date preset
   const handleDatePreset = (preset: DatePreset) => {
@@ -130,7 +135,27 @@ export default function Reports() {
     const expenses = filteredTransactions
       .filter(t => t.type === 'expense')
       .reduce((sum, t) => sum + t.amount, 0);
-    return { income, expenses, net: income - expenses };
+    return { income, expenses, balance: income - expenses };
+  }, [filteredTransactions]);
+
+  // Pie chart data
+  const pieData = useMemo(() => {
+    const incomeByCategory: Record<string, number> = {};
+    const expenseByCategory: Record<string, number> = {};
+
+    filteredTransactions.forEach(t => {
+      const label = CATEGORY_INFO[t.category].label;
+      if (t.type === 'income') {
+        incomeByCategory[label] = (incomeByCategory[label] || 0) + t.amount;
+      } else {
+        expenseByCategory[label] = (expenseByCategory[label] || 0) + t.amount;
+      }
+    });
+
+    return {
+      income: Object.entries(incomeByCategory).map(([name, value]) => ({ name, value })),
+      expense: Object.entries(expenseByCategory).map(([name, value]) => ({ name, value })),
+    };
   }, [filteredTransactions]);
 
   // Handle selection
@@ -141,9 +166,9 @@ export default function Reports() {
   };
 
   // Bulk delete
-  const handleBulkDelete = () => {
+  const handleBulkDelete = async () => {
     if (selectedIds.length === 0) return;
-    deleteTransactions(selectedIds);
+    await deleteTransactions(selectedIds);
     setSelectedIds([]);
     setSelectionMode(false);
     toast({
@@ -152,26 +177,59 @@ export default function Reports() {
     });
   };
 
-  // Export functions
+  // Export functions with running balance
   const exportToCSV = () => {
-    const headers = ['Date', 'Type', 'Category', 'Description', 'Amount', 'From/To', 'Remarks'];
-    const rows = filteredTransactions.map(t => [
-      format(new Date(t.date), 'yyyy-MM-dd HH:mm'),
-      t.type,
-      CATEGORY_INFO[t.category].label,
-      t.description,
-      t.amount.toString(),
-      t.type === 'income' ? t.creditFrom : t.debitTo,
-      t.remarks || '',
-    ]);
+    const headers = ['Date', 'Type', 'Category', 'Description', 'Credit', 'Debit', 'Balance', 'From/To', 'Remarks'];
+    
+    // Sort by date ascending for balance calculation
+    const sortedTransactions = [...filteredTransactions].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+    );
+    
+    let runningBalance = 0;
+    const rows = sortedTransactions.map(t => {
+      const credit = t.type === 'income' ? t.amount : 0;
+      const debit = t.type === 'expense' ? t.amount : 0;
+      runningBalance += credit - debit;
+      
+      return [
+        format(new Date(t.date), 'yyyy-MM-dd HH:mm'),
+        t.type,
+        CATEGORY_INFO[t.category].label,
+        t.description,
+        credit > 0 ? credit.toFixed(2) : '',
+        debit > 0 ? debit.toFixed(2) : '',
+        runningBalance.toFixed(2),
+        t.type === 'income' ? t.creditFrom : t.debitTo,
+        t.remarks || '',
+      ];
+    });
     
     const csv = [headers, ...rows].map(row => row.map(cell => `"${cell || ''}"`).join(',')).join('\n');
-    downloadFile(csv, 'transactions.csv', 'text/csv');
+    downloadFile(csv, `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`, 'text/csv');
   };
 
   const exportToJSON = () => {
-    const json = JSON.stringify(filteredTransactions, null, 2);
-    downloadFile(json, 'transactions.json', 'application/json');
+    const sortedTransactions = [...filteredTransactions].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+    );
+    
+    let runningBalance = 0;
+    const data = sortedTransactions.map(t => {
+      const credit = t.type === 'income' ? t.amount : 0;
+      const debit = t.type === 'expense' ? t.amount : 0;
+      runningBalance += credit - debit;
+      
+      return {
+        ...t,
+        credit,
+        debit,
+        balance: runningBalance,
+      };
+    });
+    
+    const json = JSON.stringify(data, null, 2);
+    downloadFile(json, `transactions_${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
   };
 
   const downloadFile = (content: string, filename: string, type: string) => {
@@ -186,6 +244,12 @@ export default function Reports() {
       title: 'Export successful',
       description: `Your data has been exported as ${filename}`,
     });
+  };
+
+  const handleTransactionClick = (transaction: Transaction) => {
+    if (selectionMode) return;
+    setEditingTransaction(transaction);
+    setShowModal(true);
   };
 
   return (
@@ -240,12 +304,83 @@ export default function Reports() {
             <p className="text-xs text-muted-foreground">Expenses</p>
           </div>
           <div className="glass-card p-3 text-center">
-            <p className={`text-sm font-semibold ${stats.net >= 0 ? 'text-income' : 'text-expense'}`}>
-              {formatAmount(Math.abs(stats.net))}
+            <Wallet className="w-4 h-4 mx-auto text-primary mb-1" />
+            <p className={`text-sm font-semibold ${stats.balance >= 0 ? 'text-income' : 'text-expense'}`}>
+              {formatAmount(Math.abs(stats.balance))}
             </p>
-            <p className="text-xs text-muted-foreground">Net {stats.net >= 0 ? 'Saved' : 'Spent'}</p>
+            <p className="text-xs text-muted-foreground">Balance</p>
           </div>
         </div>
+
+        {/* Pie Charts */}
+        {(pieData.income.length > 0 || pieData.expense.length > 0) && (
+          <div className="grid grid-cols-2 gap-4">
+            {pieData.income.length > 0 && (
+              <div className="glass-card p-4">
+                <h3 className="text-sm font-medium text-center mb-2 text-income">Income</h3>
+                <div className="h-40">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={pieData.income}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={30}
+                        outerRadius={50}
+                        paddingAngle={2}
+                        dataKey="value"
+                      >
+                        {pieData.income.map((_, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip 
+                        formatter={(value: number) => formatAmount(value)}
+                        contentStyle={{ 
+                          backgroundColor: 'hsl(var(--card))', 
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px'
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+            {pieData.expense.length > 0 && (
+              <div className="glass-card p-4">
+                <h3 className="text-sm font-medium text-center mb-2 text-expense">Expenses</h3>
+                <div className="h-40">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={pieData.expense}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={30}
+                        outerRadius={50}
+                        paddingAngle={2}
+                        dataKey="value"
+                      >
+                        {pieData.expense.map((_, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip 
+                        formatter={(value: number) => formatAmount(value)}
+                        contentStyle={{ 
+                          backgroundColor: 'hsl(var(--card))', 
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px'
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Search & Filters */}
         <div className="space-y-3">
@@ -390,6 +525,7 @@ export default function Reports() {
                 selectionMode={selectionMode}
                 isSelected={selectedIds.includes(transaction.id)}
                 onSelect={handleSelect}
+                onClick={() => handleTransactionClick(transaction)}
               />
             ))
           ) : (
@@ -401,6 +537,12 @@ export default function Reports() {
           )}
         </div>
       </div>
+
+      <TransactionModal 
+        open={showModal} 
+        onClose={() => { setShowModal(false); setEditingTransaction(undefined); }}
+        transaction={editingTransaction}
+      />
     </AppLayout>
   );
 }

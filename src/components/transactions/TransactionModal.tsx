@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,21 +8,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
 import { useApp } from '@/contexts/AppContext';
-import { Category, CATEGORY_INFO, TransactionType } from '@/types';
+import { Category, CATEGORY_INFO, TransactionType, Transaction } from '@/types';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
-import { CalendarIcon, Plus, TrendingDown, TrendingUp } from 'lucide-react';
+import { CalendarIcon, Plus, TrendingDown, TrendingUp, Save, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 
-interface AddTransactionModalProps {
+interface TransactionModalProps {
   open: boolean;
   onClose: () => void;
+  transaction?: Transaction; // If provided, we're editing
 }
 
-export function AddTransactionModal({ open, onClose }: AddTransactionModalProps) {
-  const { addTransaction, currency } = useApp();
+export function TransactionModal({ open, onClose, transaction }: TransactionModalProps) {
+  const { addTransaction, updateTransaction, deleteTransaction, currency } = useApp();
+  const isEditing = !!transaction;
+  
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<Category>('other');
@@ -33,43 +36,33 @@ export function AddTransactionModal({ open, onClose }: AddTransactionModalProps)
   const [debitTo, setDebitTo] = useState('');
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringFrequency, setRecurringFrequency] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const incomeCategories: Category[] = ['salary', 'freelance', 'investment', 'gift', 'other'];
-  const expenseCategories: Category[] = ['food', 'transport', 'utilities', 'entertainment', 'shopping', 'health', 'education', 'rent', 'insurance', 'savings', 'other'];
+  const incomeCategories: Category[] = ['salary', 'freelance', 'investment', 'gift', 'borrowed', 'other'];
+  const expenseCategories: Category[] = ['food', 'transport', 'local_travel', 'utilities', 'entertainment', 'shopping', 'health', 'education', 'rent', 'insurance', 'savings', 'credit_card_emi', 'other'];
 
   const categories = type === 'income' ? incomeCategories : expenseCategories;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!amount || parseFloat(amount) <= 0) {
-      toast({
-        title: 'Invalid amount',
-        description: 'Please enter a valid amount.',
-        variant: 'destructive',
-      });
-      return;
+  // Populate form when editing
+  useEffect(() => {
+    if (transaction) {
+      setType(transaction.type);
+      setAmount(transaction.amount.toString());
+      setCategory(transaction.category);
+      setDescription(transaction.description);
+      setRemarks(transaction.remarks || '');
+      setDate(new Date(transaction.date));
+      setCreditFrom(transaction.creditFrom || '');
+      setDebitTo(transaction.debitTo || '');
+      setIsRecurring(transaction.isRecurring || false);
+      setRecurringFrequency(transaction.recurringFrequency || 'monthly');
+    } else {
+      resetForm();
     }
+  }, [transaction, open]);
 
-    addTransaction({
-      type,
-      amount: parseFloat(amount),
-      category,
-      description,
-      remarks,
-      date,
-      creditFrom: type === 'income' ? creditFrom : undefined,
-      debitTo: type === 'expense' ? debitTo : undefined,
-      isRecurring,
-      recurringFrequency: isRecurring ? recurringFrequency : undefined,
-    });
-
-    toast({
-      title: 'Transaction added',
-      description: `Your ${type} has been recorded successfully.`,
-    });
-
-    // Reset form
+  const resetForm = () => {
+    setType('expense');
     setAmount('');
     setCategory('other');
     setDescription('');
@@ -78,14 +71,92 @@ export function AddTransactionModal({ open, onClose }: AddTransactionModalProps)
     setCreditFrom('');
     setDebitTo('');
     setIsRecurring(false);
-    onClose();
+    setRecurringFrequency('monthly');
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    if (!amount || parseFloat(amount) <= 0) {
+      toast({
+        title: 'Invalid amount',
+        description: 'Please enter a valid amount.',
+        variant: 'destructive',
+      });
+      setIsSubmitting(false);
+      return;
+    }
+
+    const transactionData = {
+      type,
+      amount: parseFloat(amount),
+      category,
+      description,
+      remarks: remarks || undefined,
+      date,
+      creditFrom: type === 'income' ? creditFrom || undefined : undefined,
+      debitTo: type === 'expense' ? debitTo || undefined : undefined,
+      isRecurring,
+      recurringFrequency: isRecurring ? recurringFrequency : undefined,
+    };
+
+    try {
+      if (isEditing && transaction) {
+        await updateTransaction(transaction.id, transactionData);
+        toast({
+          title: 'Transaction updated',
+          description: 'Your transaction has been updated successfully.',
+        });
+      } else {
+        await addTransaction(transactionData);
+        toast({
+          title: 'Transaction added',
+          description: `Your ${type} has been recorded successfully.`,
+        });
+      }
+      resetForm();
+      onClose();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Something went wrong. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!transaction) return;
+    
+    setIsSubmitting(true);
+    try {
+      await deleteTransaction(transaction.id);
+      toast({
+        title: 'Transaction deleted',
+        description: 'The transaction has been removed.',
+      });
+      onClose();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to delete transaction.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-md bg-card border-white/10 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-xl">Add Transaction</DialogTitle>
+          <DialogTitle className="font-display text-xl">
+            {isEditing ? 'Edit Transaction' : 'Add Transaction'}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -176,11 +247,20 @@ export function AddTransactionModal({ open, onClose }: AddTransactionModalProps)
             />
           </div>
 
-          {/* Credit From / Debit To */}
+          {/* Credit From / Debit To with Person Name for Borrowed */}
           <div className="space-y-2">
-            <Label>{type === 'income' ? 'Credit From' : 'Debit To'}</Label>
+            <Label>
+              {type === 'income' 
+                ? (category === 'borrowed' ? 'Borrowed From (Person Name)' : 'Credit From')
+                : 'Debit To'
+              }
+            </Label>
             <Input
-              placeholder={type === 'income' ? 'Source of income' : 'Where did you spend?'}
+              placeholder={
+                type === 'income' 
+                  ? (category === 'borrowed' ? 'Enter person name' : 'Source of income')
+                  : 'Where did you spend?'
+              }
               value={type === 'income' ? creditFrom : debitTo}
               onChange={(e) => type === 'income' ? setCreditFrom(e.target.value) : setDebitTo(e.target.value)}
               className="bg-white/5 border-white/10"
@@ -245,14 +325,35 @@ export function AddTransactionModal({ open, onClose }: AddTransactionModalProps)
             </Select>
           )}
 
-          {/* Submit */}
-          <Button
-            type="submit"
-            className="w-full h-12 bg-primary hover:bg-primary/90 font-semibold"
-          >
-            <Plus className="mr-2 w-5 h-5" />
-            Add Transaction
-          </Button>
+          {/* Actions */}
+          <div className="flex gap-3">
+            {isEditing && (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={handleDelete}
+                disabled={isSubmitting}
+                className="flex-1"
+              >
+                <Trash2 className="mr-2 w-4 h-4" />
+                Delete
+              </Button>
+            )}
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex-1 bg-primary hover:bg-primary/90 font-semibold"
+            >
+              {isSubmitting ? (
+                <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+              ) : (
+                <>
+                  {isEditing ? <Save className="mr-2 w-4 h-4" /> : <Plus className="mr-2 w-4 h-4" />}
+                  {isEditing ? 'Save Changes' : 'Add Transaction'}
+                </>
+              )}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

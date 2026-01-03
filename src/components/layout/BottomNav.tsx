@@ -1,9 +1,11 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Home, LayoutDashboard, Menu, Plus } from 'lucide-react';
+import { Search, BarChart3, Home, PieChart, MoreHorizontal, Settings, Sparkles, RefreshCw, LogOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { useApp } from '@/contexts/AppContext';
 
 interface NavItem {
   icon: React.ElementType;
@@ -13,23 +15,36 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { icon: Search, label: 'Search', path: '/search' },
-  { icon: BookOpen, label: 'Reports', path: '/reports' },
+  { icon: BarChart3, label: 'Reports', path: '/reports' },
   { icon: Home, label: 'Home', path: '/dashboard' },
-  { icon: LayoutDashboard, label: 'Budgets', path: '/budgets' },
-  { icon: Menu, label: 'Menu', path: '/menu' },
+  { icon: PieChart, label: 'Budgets', path: '/budgets' },
+  { icon: MoreHorizontal, label: 'More', path: '/menu' },
+];
+
+const menuItems = [
+  { icon: Settings, label: 'Settings', path: '/settings', description: 'Currency, preferences' },
+  { icon: Sparkles, label: 'AI Insights', path: '/insights', description: 'Smart analysis' },
+  { icon: RefreshCw, label: 'Recurring', path: '/recurring', description: 'Auto transactions' },
 ];
 
 export function BottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { logout } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleNavClick = (item: NavItem) => {
-    if (item.label === 'Menu') {
+    if (item.label === 'More') {
       setMenuOpen(true);
     } else {
       navigate(item.path);
     }
+  };
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    await logout();
+    navigate('/auth');
   };
 
   return (
@@ -68,36 +83,42 @@ export function BottomNav() {
         </div>
       </nav>
 
-      {/* Menu Sheet */}
+      {/* Modern Menu Sheet */}
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="right" className="w-[280px] bg-card border-white/10">
-          <div className="flex flex-col gap-4 mt-8">
-            <h3 className="text-lg font-display font-semibold">Menu</h3>
-            
-            <Button
-              variant="ghost"
-              className="justify-start"
-              onClick={() => { navigate('/settings'); setMenuOpen(false); }}
-            >
-              Settings
-            </Button>
-            
-            <Button
-              variant="ghost"
-              className="justify-start"
-              onClick={() => { navigate('/insights'); setMenuOpen(false); }}
-            >
-              AI Insights
-            </Button>
-            
-            <Button
-              variant="ghost"
-              className="justify-start"
-              onClick={() => { navigate('/recurring'); setMenuOpen(false); }}
-            >
-              Recurring Transactions
-            </Button>
+        <SheetContent side="bottom" className="bg-card border-white/10 rounded-t-3xl max-h-[70vh]">
+          <SheetHeader className="pb-4">
+            <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4" />
+            <SheetTitle className="font-display text-xl text-left">More Options</SheetTitle>
+          </SheetHeader>
+          
+          <div className="space-y-2">
+            {menuItems.map((item) => (
+              <button
+                key={item.path}
+                onClick={() => { navigate(item.path); setMenuOpen(false); }}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors text-left"
+              >
+                <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                  <item.icon className="w-5 h-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium">{item.label}</p>
+                  <p className="text-sm text-muted-foreground">{item.description}</p>
+                </div>
+              </button>
+            ))}
           </div>
+
+          <Separator className="my-4 bg-white/10" />
+
+          <Button
+            variant="ghost"
+            onClick={handleLogout}
+            className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 p-4 h-auto"
+          >
+            <LogOut className="w-5 h-5 mr-3" />
+            Log Out
+          </Button>
         </SheetContent>
       </Sheet>
     </>
