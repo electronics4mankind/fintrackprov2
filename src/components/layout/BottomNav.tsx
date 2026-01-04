@@ -1,11 +1,31 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Search, BarChart3, Home, PieChart, MoreHorizontal, Settings, Sparkles, RefreshCw, LogOut } from 'lucide-react';
+import { 
+  Search, 
+  BarChart3, 
+  Home, 
+  PieChart, 
+  MoreHorizontal, 
+  Settings, 
+  Sparkles, 
+  RefreshCw, 
+  LogOut,
+  User,
+  Share2,
+  Info,
+  HelpCircle,
+  FileText,
+  Shield,
+  MessageSquare,
+  Target
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useApp } from '@/contexts/AppContext';
+import { toast } from '@/hooks/use-toast';
 
 interface NavItem {
   icon: React.ElementType;
@@ -21,10 +41,33 @@ const navItems: NavItem[] = [
   { icon: MoreHorizontal, label: 'More', path: '/menu' },
 ];
 
-const menuItems = [
-  { icon: Settings, label: 'Settings', path: '/settings', description: 'Currency, preferences' },
-  { icon: Sparkles, label: 'AI Insights', path: '/insights', description: 'Smart analysis' },
-  { icon: RefreshCw, label: 'Recurring', path: '/recurring', description: 'Auto transactions' },
+const menuSections = [
+  {
+    title: 'Features',
+    items: [
+      { icon: Settings, label: 'Settings', path: '/settings', description: 'Currency, preferences' },
+      { icon: User, label: 'Profile', path: '/profile', description: 'Your personal info' },
+      { icon: Target, label: 'Savings Goals', path: '/savings-goals', description: 'Track your targets' },
+      { icon: Sparkles, label: 'AI Insights', path: '/insights', description: 'Smart analysis' },
+      { icon: RefreshCw, label: 'Recurring', path: '/recurring', description: 'Auto transactions' },
+    ],
+  },
+  {
+    title: 'Support',
+    items: [
+      { icon: HelpCircle, label: 'Help', path: '/help', description: 'How to use FinTrack' },
+      { icon: MessageSquare, label: 'Contact Us', path: '/contact', description: 'Get in touch' },
+      { icon: Info, label: 'FAQ', path: '/faq', description: 'Common questions' },
+    ],
+  },
+  {
+    title: 'Legal',
+    items: [
+      { icon: Info, label: 'About Us', path: '/about', description: 'Our story' },
+      { icon: FileText, label: 'Terms & Conditions', path: '/terms', description: 'Usage terms' },
+      { icon: Shield, label: 'Privacy Policy', path: '/privacy', description: 'Data protection' },
+    ],
+  },
 ];
 
 export function BottomNav() {
@@ -47,10 +90,32 @@ export function BottomNav() {
     navigate('/auth');
   };
 
+  const handleShare = async () => {
+    const shareData = {
+      title: 'FinTrack',
+      text: 'Check out FinTrack - Your personal finance companion for smarter money management!',
+      url: window.location.origin,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.origin);
+        toast({
+          title: 'Link copied!',
+          description: 'Share link has been copied to clipboard.',
+        });
+      }
+    } catch (err) {
+      console.error('Share failed:', err);
+    }
+  };
+
   return (
     <>
       {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-white/10 safe-area-pb">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border safe-area-pb">
         <div className="max-w-screen-xl mx-auto px-2">
           <div className="flex items-center justify-around py-2">
             {navItems.map((item) => {
@@ -85,40 +150,66 @@ export function BottomNav() {
 
       {/* Modern Menu Sheet */}
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="bottom" className="bg-card border-white/10 rounded-t-3xl max-h-[70vh]">
+        <SheetContent side="bottom" className="bg-card border-border rounded-t-3xl max-h-[85vh]">
           <SheetHeader className="pb-4">
-            <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4" />
+            <div className="w-12 h-1.5 bg-muted rounded-full mx-auto mb-4" />
             <SheetTitle className="font-display text-xl text-left">More Options</SheetTitle>
           </SheetHeader>
           
-          <div className="space-y-2">
-            {menuItems.map((item) => (
+          <ScrollArea className="h-[calc(85vh-120px)]">
+            <div className="space-y-6 pb-4">
+              {/* Share Button */}
               <button
-                key={item.path}
-                onClick={() => { navigate(item.path); setMenuOpen(false); }}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors text-left"
+                onClick={handleShare}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-primary/10 hover:bg-primary/20 transition-colors text-left border border-primary/20"
               >
                 <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
-                  <item.icon className="w-5 h-5 text-primary" />
+                  <Share2 className="w-5 h-5 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium">{item.label}</p>
-                  <p className="text-sm text-muted-foreground">{item.description}</p>
+                  <p className="font-medium">Share App</p>
+                  <p className="text-sm text-muted-foreground">Invite friends to FinTrack</p>
                 </div>
               </button>
-            ))}
-          </div>
 
-          <Separator className="my-4 bg-white/10" />
+              {/* Menu Sections */}
+              {menuSections.map((section) => (
+                <div key={section.title}>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 px-1">
+                    {section.title}
+                  </p>
+                  <div className="space-y-2">
+                    {section.items.map((item) => (
+                      <button
+                        key={item.path}
+                        onClick={() => { navigate(item.path); setMenuOpen(false); }}
+                        className="w-full flex items-center gap-4 p-4 rounded-2xl bg-muted/50 hover:bg-muted transition-colors text-left"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                          <item.icon className="w-5 h-5 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium">{item.label}</p>
+                          <p className="text-sm text-muted-foreground">{item.description}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
 
-          <Button
-            variant="ghost"
-            onClick={handleLogout}
-            className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 p-4 h-auto"
-          >
-            <LogOut className="w-5 h-5 mr-3" />
-            Log Out
-          </Button>
+              <Separator className="bg-border" />
+
+              <Button
+                variant="ghost"
+                onClick={handleLogout}
+                className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 p-4 h-auto"
+              >
+                <LogOut className="w-5 h-5 mr-3" />
+                Log Out
+              </Button>
+            </div>
+          </ScrollArea>
         </SheetContent>
       </Sheet>
     </>

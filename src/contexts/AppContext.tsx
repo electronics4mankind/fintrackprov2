@@ -10,7 +10,7 @@ interface AppContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (name: string, email: string, password: string, phone?: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   transactions: Transaction[];
   addTransaction: (transaction: Omit<Transaction, 'id'>) => Promise<void>;
@@ -174,21 +174,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return { success: true };
   };
 
-  const signup = async (name: string, email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  const signup = async (name: string, email: string, password: string, phone?: string): Promise<{ success: boolean; error?: string }> => {
     const redirectUrl = `${window.location.origin}/`;
     
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: redirectUrl,
-        data: { name }
+        data: { name, phone_number: phone }
       }
     });
     
     if (error) {
       return { success: false, error: error.message };
     }
+
+    // Update profile with phone number if provided
+    if (data.user && phone) {
+      await supabase
+        .from('profiles')
+        .update({ phone_number: phone })
+        .eq('user_id', data.user.id);
+    }
+
     return { success: true };
   };
 
