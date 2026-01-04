@@ -16,6 +16,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { TransactionModal } from '@/components/transactions/TransactionModal';
 import { SpendingTrendsChart } from '@/components/charts/SpendingTrendsChart';
+import { CategoryBreakdownChart } from '@/components/charts/CategoryBreakdownChart';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
 import { useRecurringTransactions } from '@/hooks/useRecurringTransactions';
 import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
@@ -164,6 +165,9 @@ export default function Dashboard() {
 
         {/* Spending Trends Chart */}
         <SpendingTrendsChart />
+
+        {/* Category Breakdown Chart */}
+        <CategoryBreakdownChart />
 
         {/* AI Insights Preview */}
         {insights.length > 0 && (

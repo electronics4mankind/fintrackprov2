@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings as SettingsIcon, Globe, User, Bell, Shield, LogOut, ChevronRight, Check } from 'lucide-react';
+import { Settings as SettingsIcon, Globe, User, Bell, Shield, LogOut, ChevronRight, Check, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useApp } from '@/contexts/AppContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { CURRENCIES, Currency } from '@/types';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +14,7 @@ import { cn } from '@/lib/utils';
 
 export default function Settings() {
   const { user, currency, setCurrency, logout } = useApp();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [notifications, setNotifications] = useState(true);
@@ -43,6 +43,13 @@ export default function Settings() {
           value: `${currency.symbol} ${currency.code}`,
           onClick: () => setShowCurrencyModal(true),
         },
+        {
+          icon: theme === 'dark' ? Moon : Sun,
+          label: 'Dark Mode',
+          toggle: true,
+          checked: theme === 'dark',
+          onToggle: toggleTheme,
+        },
       ],
     },
     {
@@ -52,7 +59,7 @@ export default function Settings() {
           icon: User,
           label: 'Profile',
           value: user?.email || '',
-          onClick: () => {},
+          onClick: () => navigate('/profile'),
         },
         {
           icon: Bell,
@@ -80,7 +87,7 @@ export default function Settings() {
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center">
             <SettingsIcon className="w-6 h-6" />
           </div>
           <div>
@@ -93,7 +100,8 @@ export default function Settings() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="glass-card p-4 flex items-center gap-4"
+          className="glass-card p-4 flex items-center gap-4 cursor-pointer hover:bg-muted/50 transition-colors"
+          onClick={() => navigate('/profile')}
         >
           <div className="w-14 h-14 rounded-full bg-primary/20 flex items-center justify-center">
             <span className="text-xl font-display font-bold text-primary">
@@ -104,6 +112,7 @@ export default function Settings() {
             <p className="font-semibold">{user?.name || 'User'}</p>
             <p className="text-sm text-muted-foreground">{user?.email}</p>
           </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
         </motion.div>
 
         {/* Settings Sections */}
@@ -115,13 +124,13 @@ export default function Settings() {
             transition={{ delay: sectionIndex * 0.1 }}
           >
             <h2 className="text-sm font-medium text-muted-foreground mb-3">{section.title}</h2>
-            <div className="glass-card divide-y divide-white/5">
+            <div className="glass-card divide-y divide-border">
               {section.items.map((item) => (
                 <div
                   key={item.label}
                   className={cn(
                     'flex items-center justify-between p-4',
-                    item.onClick && !item.toggle && 'cursor-pointer hover:bg-white/5'
+                    item.onClick && !item.toggle && 'cursor-pointer hover:bg-muted/50'
                   )}
                   onClick={item.toggle ? undefined : item.onClick}
                 >
@@ -162,7 +171,7 @@ export default function Settings() {
 
       {/* Currency Modal */}
       <Dialog open={showCurrencyModal} onOpenChange={setShowCurrencyModal}>
-        <DialogContent className="bg-card border-white/10 max-h-[80vh] overflow-y-auto">
+        <DialogContent className="bg-card border-border max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display">Select Currency</DialogTitle>
           </DialogHeader>
@@ -176,7 +185,7 @@ export default function Settings() {
                   'w-full flex items-center justify-between p-3 rounded-xl transition-colors',
                   currency.code === curr.code
                     ? 'bg-primary/20 border border-primary/30'
-                    : 'hover:bg-white/5'
+                    : 'hover:bg-muted'
                 )}
               >
                 <div className="flex items-center gap-3">

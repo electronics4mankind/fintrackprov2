@@ -36,7 +36,7 @@ type DatePreset = 'today' | 'week' | 'month' | 'year' | 'custom';
 const COLORS = ['#22c55e', '#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
 
 export default function Reports() {
-  const { transactions, deleteTransactions, formatAmount, currency } = useApp();
+  const { transactions, deleteTransactions, formatAmount, currency, user } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TransactionType | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
@@ -177,14 +177,23 @@ export default function Reports() {
     });
   };
 
-  // Export functions with running balance
+  // Export functions with running balance and user info header
   const exportToCSV = () => {
-    const headers = ['Date', 'Type', 'Category', 'Description', 'Credit', 'Debit', 'Balance', 'From/To', 'Remarks'];
-    
-    // Sort by date ascending for balance calculation
     const sortedTransactions = [...filteredTransactions].sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
     );
+    
+    // User info header
+    const userInfoLines = [
+      `Report Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm:ss')}`,
+      `User: ${user?.name || 'N/A'}`,
+      `Email: ${user?.email || 'N/A'}`,
+      `Currency: ${currency.symbol} ${currency.code}`,
+      `Period: ${format(dateRange.from, 'MMM d, yyyy')} - ${format(dateRange.to, 'MMM d, yyyy')}`,
+      '',
+    ];
+    
+    const headers = ['Date', 'Type', 'Category', 'Description', 'Credit', 'Debit', 'Balance', 'From/To', 'Remarks'];
     
     let runningBalance = 0;
     const rows = sortedTransactions.map(t => {
@@ -205,7 +214,21 @@ export default function Reports() {
       ];
     });
     
-    const csv = [headers, ...rows].map(row => row.map(cell => `"${cell || ''}"`).join(',')).join('\n');
+    // Summary
+    const summaryLines = [
+      '',
+      `Total Income: ${formatAmount(stats.income)}`,
+      `Total Expenses: ${formatAmount(stats.expenses)}`,
+      `Net Balance: ${formatAmount(stats.balance)}`,
+    ];
+    
+    const csv = [
+      ...userInfoLines,
+      headers.map(h => `"${h}"`).join(','),
+      ...rows.map(row => row.map(cell => `"${cell || ''}"`).join(',')),
+      ...summaryLines,
+    ].join('\n');
+    
     downloadFile(csv, `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`, 'text/csv');
   };
 
@@ -215,7 +238,7 @@ export default function Reports() {
     );
     
     let runningBalance = 0;
-    const data = sortedTransactions.map(t => {
+    const transactionData = sortedTransactions.map(t => {
       const credit = t.type === 'income' ? t.amount : 0;
       const debit = t.type === 'expense' ? t.amount : 0;
       runningBalance += credit - debit;
@@ -228,7 +251,31 @@ export default function Reports() {
       };
     });
     
-    const json = JSON.stringify(data, null, 2);
+    const exportData = {
+      report: {
+        generatedAt: new Date().toISOString(),
+        user: {
+          name: user?.name || null,
+          email: user?.email || null,
+        },
+        currency: {
+          code: currency.code,
+          symbol: currency.symbol,
+        },
+        period: {
+          from: dateRange.from.toISOString(),
+          to: dateRange.to.toISOString(),
+        },
+        summary: {
+          totalIncome: stats.income,
+          totalExpenses: stats.expenses,
+          netBalance: stats.balance,
+        },
+      },
+      transactions: transactionData,
+    };
+    
+    const json = JSON.stringify(exportData, null, 2);
     downloadFile(json, `transactions_${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
   };
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +24,7 @@ export default function Auth() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    phone: '',
     password: '',
     confirmPassword: '',
   });
@@ -84,7 +85,7 @@ export default function Auth() {
           return;
         }
 
-        const result = await signup(formData.name.trim(), formData.email.trim(), formData.password);
+        const result = await signup(formData.name.trim(), formData.email.trim(), formData.password, formData.phone.trim());
         if (result.success) {
           toast({
             title: 'Welcome to FinTrack!',
@@ -205,6 +206,25 @@ export default function Auth() {
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="pl-10 bg-white/5 border-white/10 focus:border-primary"
                       required
+                    />
+                  </div>
+                </div>
+              )}
+
+              {mode === 'signup' && (
+                <div className="space-y-2">
+                  <Label htmlFor="phone" className="text-sm font-medium">
+                    Phone Number (Optional)
+                  </Label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="+1 (555) 000-0000"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className="pl-10 bg-white/5 border-white/10 focus:border-primary"
                     />
                   </div>
                 </div>

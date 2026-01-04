@@ -1,0 +1,178 @@
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { User, Mail, Phone, Save, ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { useApp } from '@/contexts/AppContext';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
+
+export default function Profile() {
+  const { user, session } = useApp();
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone_number: '',
+  });
+
+  useEffect(() => {
+    if (session?.user) {
+      loadProfile();
+    }
+  }, [session]);
+
+  const loadProfile = async () => {
+    if (!session?.user) return;
+
+    const { data } = await supabase
+      .from('profiles')
+      .select('name, email, phone_number')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+
+    if (data) {
+      setFormData({
+        name: data.name || '',
+        email: data.email || session.user.email || '',
+        phone_number: data.phone_number || '',
+      });
+    }
+  };
+
+  const handleSave = async () => {
+    if (!session?.user) return;
+    setIsLoading(true);
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          name: formData.name,
+          phone_number: formData.phone_number,
+        })
+        .eq('user_id', session.user.id);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Profile updated',
+        description: 'Your profile has been saved successfully.',
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to update profile. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <AppLayout>
+      <div className="px-4 pt-6 pb-4 space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(-1)}
+            className="shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-display font-bold">Profile</h1>
+            <p className="text-muted-foreground text-sm">Manage your personal information</p>
+          </div>
+        </div>
+
+        {/* Avatar */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="flex flex-col items-center"
+        >
+          <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center mb-4">
+            <span className="text-4xl font-display font-bold text-primary">
+              {formData.name?.charAt(0).toUpperCase() || 'U'}
+            </span>
+          </div>
+          <p className="text-lg font-semibold">{formData.name || 'User'}</p>
+          <p className="text-sm text-muted-foreground">{formData.email}</p>
+        </motion.div>
+
+        {/* Form */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="glass-card p-6 space-y-4"
+        >
+          <div className="space-y-2">
+            <Label htmlFor="name">Full Name</Label>
+            <div className="relative">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="pl-10 bg-white/5 border-white/10"
+                placeholder="Enter your name"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email">Email Address</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                id="email"
+                value={formData.email}
+                disabled
+                className="pl-10 bg-white/5 border-white/10 opacity-50"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">Email cannot be changed</p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="phone">Phone Number</Label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                id="phone"
+                value={formData.phone_number}
+                onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
+                className="pl-10 bg-white/5 border-white/10"
+                placeholder="Enter your phone number"
+              />
+            </div>
+          </div>
+
+          <Button
+            onClick={handleSave}
+            disabled={isLoading}
+            className="w-full mt-4"
+          >
+            {isLoading ? (
+              <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+            ) : (
+              <>
+                <Save className="w-4 h-4 mr-2" />
+                Save Changes
+              </>
+            )}
+          </Button>
+        </motion.div>
+      </div>
+    </AppLayout>
+  );
+}
