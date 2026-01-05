@@ -1,17 +1,19 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Target, Plus, Edit, Trash2, Calendar, ArrowLeft } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Target, Plus, Edit, Trash2, Calendar, ArrowLeft, Sparkles, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
+import { format, differenceInDays } from 'date-fns';
+import { ProgressRing } from '@/components/goals/ProgressRing';
+import { MilestoneTracker } from '@/components/goals/MilestoneBadge';
+import { useConfetti } from '@/hooks/useConfetti';
 
 interface SavingsGoal {
   id: string;
@@ -29,12 +31,16 @@ export default function SavingsGoals() {
   const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
+  const [celebratingGoalId, setCelebratingGoalId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     target_amount: '',
     current_amount: '',
     target_date: '',
   });
+  
+  const previousAmountsRef = useRef<Record<string, number>>({});
+  const { checkAndCelebrate } = useConfetti();
 
   useEffect(() => {
     if (session?.user) {
@@ -53,14 +59,23 @@ export default function SavingsGoals() {
       .order('created_at', { ascending: false });
 
     if (data && !error) {
-      setGoals(data.map(g => ({
+      const mappedGoals = data.map(g => ({
         id: g.id,
         name: g.name,
         target_amount: Number(g.target_amount),
         current_amount: Number(g.current_amount),
         target_date: g.target_date,
         color: g.color || '#22c55e',
-      })));
+      }));
+      
+      // Store current amounts for milestone detection
+      mappedGoals.forEach(goal => {
+        if (previousAmountsRef.current[goal.id] === undefined) {
+          previousAmountsRef.current[goal.id] = goal.current_amount;
+        }
+      });
+      
+      setGoals(mappedGoals);
     }
     setIsLoading(false);
   };
@@ -92,13 +107,28 @@ export default function SavingsGoals() {
     };
 
     if (editingGoal) {
+      const oldProgress = (editingGoal.current_amount / editingGoal.target_amount) * 100;
+      const newProgress = (goalData.current_amount / goalData.target_amount) * 100;
+      
       const { error } = await supabase
         .from('savings_goals')
         .update(goalData)
         .eq('id', editingGoal.id);
 
       if (!error) {
-        toast({ title: 'Goal updated', description: 'Your savings goal has been updated.' });
+        // Check for milestone celebration
+        const milestone = checkAndCelebrate(editingGoal.id, oldProgress, newProgress);
+        if (milestone) {
+          setCelebratingGoalId(editingGoal.id);
+          toast({ 
+            title: `🎉 ${milestone}% Milestone Reached!`, 
+            description: getMilestoneMessage(milestone),
+          });
+          setTimeout(() => setCelebratingGoalId(null), 2000);
+        } else {
+          toast({ title: 'Goal updated', description: 'Your savings goal has been updated.' });
+        }
+        previousAmountsRef.current[editingGoal.id] = goalData.current_amount;
       }
     } else {
       const { error } = await supabase
@@ -121,19 +151,63 @@ export default function SavingsGoals() {
       .eq('id', id);
 
     if (!error) {
+      delete previousAmountsRef.current[id];
       toast({ title: 'Goal deleted', description: 'Savings goal has been removed.' });
       loadGoals();
     }
   };
 
   const handleAddFunds = async (goal: SavingsGoal, amount: number) => {
-    const newAmount = goal.current_amount + amount;
+    const oldProgress = (goal.current_amount / goal.target_amount) * 100;
+    const newAmount = Math.min(goal.current_amount + amount, goal.target_amount * 2); // Cap at 200%
+    const newProgress = (newAmount / goal.target_amount) * 100;
+    
     await supabase
       .from('savings_goals')
       .update({ current_amount: newAmount })
       .eq('id', goal.id);
+    
+    // Check for milestone celebration
+    const milestone = checkAndCelebrate(goal.id, oldProgress, newProgress);
+    if (milestone) {
+      setCelebratingGoalId(goal.id);
+      toast({ 
+        title: `🎉 ${milestone}% Milestone Reached!`, 
+        description: getMilestoneMessage(milestone),
+      });
+      setTimeout(() => setCelebratingGoalId(null), 2000);
+    }
+    
+    previousAmountsRef.current[goal.id] = newAmount;
     loadGoals();
   };
+
+  const getMilestoneMessage = (milestone: number): string => {
+    switch (milestone) {
+      case 25: return "Great start! You're building momentum 🚀";
+      case 50: return "Halfway there! Keep up the amazing work 💪";
+      case 75: return "Almost there! The finish line is in sight 🏁";
+      case 100: return "Congratulations! You've achieved your goal! 🏆";
+      default: return "You're making progress!";
+    }
+  };
+
+  const getDaysRemaining = (targetDate: string | null): string | null => {
+    if (!targetDate) return null;
+    const days = differenceInDays(new Date(targetDate), new Date());
+    if (days < 0) return 'Overdue';
+    if (days === 0) return 'Due today';
+    if (days === 1) return '1 day left';
+    return `${days} days left`;
+  };
+
+  const getTotalProgress = (): { saved: number; target: number; percentage: number } => {
+    const saved = goals.reduce((sum, g) => sum + g.current_amount, 0);
+    const target = goals.reduce((sum, g) => sum + g.target_amount, 0);
+    return { saved, target, percentage: target > 0 ? (saved / target) * 100 : 0 };
+  };
+
+  const totalProgress = getTotalProgress();
 
   return (
     <AppLayout>
@@ -160,6 +234,40 @@ export default function SavingsGoals() {
           </Button>
         </div>
 
+        {/* Overall Progress Card */}
+        {goals.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="glass-card p-5"
+          >
+            <div className="flex items-center gap-4">
+              <ProgressRing 
+                progress={totalProgress.percentage} 
+                size={72} 
+                strokeWidth={6}
+                color="hsl(var(--primary))"
+              />
+              <div className="flex-1">
+                <p className="text-sm text-muted-foreground mb-1">Total Savings Progress</p>
+                <p className="text-xl font-bold">{formatAmount(totalProgress.saved)}</p>
+                <p className="text-xs text-muted-foreground">
+                  of {formatAmount(totalProgress.target)} target
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <div className="flex items-center gap-1 text-primary">
+                  <TrendingUp className="w-4 h-4" />
+                  <span className="text-sm font-medium">{goals.length} goals</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {goals.filter(g => (g.current_amount / g.target_amount) >= 1).length} completed
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
         {/* Goals List */}
         {isLoading ? (
           <div className="flex justify-center py-8">
@@ -183,90 +291,148 @@ export default function SavingsGoals() {
           </motion.div>
         ) : (
           <div className="space-y-4">
-            {goals.map((goal, index) => {
-              const progress = (goal.current_amount / goal.target_amount) * 100;
-              const remaining = goal.target_amount - goal.current_amount;
+            <AnimatePresence mode="popLayout">
+              {goals.map((goal, index) => {
+                const progress = (goal.current_amount / goal.target_amount) * 100;
+                const remaining = Math.max(goal.target_amount - goal.current_amount, 0);
+                const isCompleted = progress >= 100;
+                const isCelebrating = celebratingGoalId === goal.id;
+                const daysRemaining = getDaysRemaining(goal.target_date);
 
-              return (
-                <motion.div
-                  key={goal.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="glass-card p-4"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div 
-                        className="w-10 h-10 rounded-xl flex items-center justify-center"
-                        style={{ backgroundColor: `${goal.color}20` }}
+                return (
+                  <motion.div
+                    key={goal.id}
+                    layout
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ 
+                      opacity: 1, 
+                      y: 0,
+                      scale: isCelebrating ? [1, 1.02, 1] : 1,
+                    }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ 
+                      delay: index * 0.1,
+                      scale: { duration: 0.5, repeat: isCelebrating ? 2 : 0 }
+                    }}
+                    className={`glass-card p-4 relative overflow-hidden ${
+                      isCompleted ? 'ring-2 ring-primary/50' : ''
+                    }`}
+                  >
+                    {/* Celebration overlay */}
+                    {isCelebrating && (
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: [0, 0.3, 0] }}
+                        transition={{ duration: 1 }}
+                        className="absolute inset-0 bg-gradient-to-r from-primary/20 via-primary/40 to-primary/20"
+                      />
+                    )}
+
+                    {/* Completed badge */}
+                    {isCompleted && (
+                      <motion.div
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        className="absolute top-2 right-2 bg-primary/20 text-primary px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1"
                       >
-                        <Target className="w-5 h-5" style={{ color: goal.color }} />
+                        <Sparkles className="w-3 h-3" />
+                        Completed!
+                      </motion.div>
+                    )}
+
+                    <div className="flex gap-4">
+                      {/* Progress Ring */}
+                      <div className="flex-shrink-0">
+                        <ProgressRing
+                          progress={progress}
+                          size={64}
+                          strokeWidth={5}
+                          color={goal.color}
+                        />
                       </div>
-                      <div>
-                        <p className="font-semibold">{goal.name}</p>
-                        {goal.target_date && (
-                          <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Calendar className="w-3 h-3" />
-                            {format(new Date(goal.target_date), 'MMM d, yyyy')}
+
+                      {/* Goal Details */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between mb-2">
+                          <div>
+                            <p className="font-semibold truncate">{goal.name}</p>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              {goal.target_date && (
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="w-3 h-3" />
+                                  {format(new Date(goal.target_date), 'MMM d, yyyy')}
+                                </span>
+                              )}
+                              {daysRemaining && (
+                                <span className={`${
+                                  daysRemaining === 'Overdue' ? 'text-destructive' : ''
+                                }`}>
+                                  • {daysRemaining}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() => handleOpenModal(goal)}
+                            >
+                              <Edit className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-destructive"
+                              onClick={() => handleDelete(goal.id)}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Amount Progress */}
+                        <div className="flex justify-between items-baseline text-sm mb-3">
+                          <span className="font-medium" style={{ color: goal.color }}>
+                            {formatAmount(goal.current_amount)}
+                          </span>
+                          <span className="text-muted-foreground text-xs">
+                            of {formatAmount(goal.target_amount)}
+                          </span>
+                        </div>
+
+                        {/* Milestone Tracker */}
+                        <MilestoneTracker progress={progress} />
+
+                        {/* Quick Add Buttons */}
+                        {!isCompleted && (
+                          <div className="flex gap-2 mt-3">
+                            {[100, 500, 1000].map((amount) => (
+                              <Button
+                                key={amount}
+                                variant="outline"
+                                size="sm"
+                                className="flex-1 text-xs h-7"
+                                onClick={() => handleAddFunds(goal, amount)}
+                              >
+                                +{amount}
+                              </Button>
+                            ))}
+                          </div>
+                        )}
+
+                        {remaining > 0 && !isCompleted && (
+                          <p className="text-xs text-muted-foreground mt-2">
+                            {formatAmount(remaining)} more to reach your goal
                           </p>
                         )}
                       </div>
                     </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleOpenModal(goal)}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive"
-                        onClick={() => handleDelete(goal.id)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Progress</span>
-                      <span className="font-medium">{progress.toFixed(0)}%</span>
-                    </div>
-                    <Progress value={Math.min(progress, 100)} className="h-2" />
-                    <div className="flex justify-between text-sm">
-                      <span style={{ color: goal.color }}>{formatAmount(goal.current_amount)}</span>
-                      <span className="text-muted-foreground">of {formatAmount(goal.target_amount)}</span>
-                    </div>
-                    {remaining > 0 && (
-                      <p className="text-xs text-muted-foreground">
-                        {formatAmount(remaining)} remaining
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Quick Add Buttons */}
-                  <div className="flex gap-2 mt-3">
-                    {[100, 500, 1000].map((amount) => (
-                      <Button
-                        key={amount}
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 text-xs border-white/10"
-                        onClick={() => handleAddFunds(goal, amount)}
-                      >
-                        +{amount}
-                      </Button>
-                    ))}
-                  </div>
-                </motion.div>
-              );
-            })}
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           </div>
         )}
       </div>
