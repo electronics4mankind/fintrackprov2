@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings as SettingsIcon, Globe, User, Bell, Shield, LogOut, ChevronRight, Check, Moon, Sun } from 'lucide-react';
+import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,13 +11,13 @@ import { CURRENCIES, Currency } from '@/types';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { NotificationSettings } from '@/components/settings/NotificationSettings';
 
 export default function Settings() {
   const { user, currency, setCurrency, logout } = useApp();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
-  const [notifications, setNotifications] = useState(true);
 
   const handleCurrencyChange = (newCurrency: Currency) => {
     setCurrency(newCurrency);
@@ -60,13 +60,6 @@ export default function Settings() {
           label: 'Profile',
           value: user?.email || '',
           onClick: () => navigate('/profile'),
-        },
-        {
-          icon: Bell,
-          label: 'Notifications',
-          toggle: true,
-          checked: notifications,
-          onToggle: setNotifications,
         },
       ],
     },
@@ -152,6 +145,18 @@ export default function Settings() {
             </div>
           </motion.div>
         ))}
+
+        {/* Notification Settings */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">Notifications</h2>
+          <div className="glass-card p-4">
+            <NotificationSettings />
+          </div>
+        </motion.div>
 
         {/* Logout */}
         <Button
