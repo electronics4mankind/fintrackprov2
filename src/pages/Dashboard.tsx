@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { 
   Plus, 
   TrendingUp, 
-  TrendingDown, 
   Wallet, 
   ArrowUpRight, 
   ArrowDownRight,
@@ -17,6 +16,8 @@ import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { TransactionModal } from '@/components/transactions/TransactionModal';
 import { SpendingTrendsChart } from '@/components/charts/SpendingTrendsChart';
 import { CategoryBreakdownChart } from '@/components/charts/CategoryBreakdownChart';
+import { MonthlyComparisonChart } from '@/components/charts/MonthlyComparisonChart';
+import { UpcomingRecurringWidget } from '@/components/dashboard/UpcomingRecurringWidget';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
 import { useRecurringTransactions } from '@/hooks/useRecurringTransactions';
 import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
@@ -163,8 +164,14 @@ export default function Dashboard() {
           </motion.div>
         </div>
 
+        {/* Upcoming Recurring Transactions Widget */}
+        <UpcomingRecurringWidget />
+
         {/* Spending Trends Chart */}
         <SpendingTrendsChart />
+
+        {/* Monthly Comparison Chart */}
+        <MonthlyComparisonChart />
 
         {/* Category Breakdown Chart */}
         <CategoryBreakdownChart />

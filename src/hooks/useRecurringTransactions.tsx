@@ -1,12 +1,15 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { Transaction } from '@/types';
-import { addDays, addWeeks, addMonths, addYears, isBefore, startOfDay, isEqual } from 'date-fns';
+import { addDays, addWeeks, addMonths, addYears, isBefore, startOfDay, isEqual, isWithinInterval, format } from 'date-fns';
 import { toast } from '@/hooks/use-toast';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 export function useRecurringTransactions() {
-  const { transactions, addTransaction, session } = useApp();
+  const { transactions, addTransaction, session, formatAmount } = useApp();
+  const { sendRecurringReminder, isEnabled: pushEnabled } = usePushNotifications();
   const processedRef = useRef<Set<string>>(new Set());
+  const notifiedRef = useRef<Set<string>>(new Set());
   const isProcessingRef = useRef(false);
 
   const getNextDueDate = useCallback((lastDate: Date, frequency: string): Date => {
@@ -85,6 +88,55 @@ export function useRecurringTransactions() {
 
     isProcessingRef.current = false;
   }, [transactions, addTransaction, session, getNextDueDate]);
+
+  // Notify about upcoming recurring transactions (next 24 hours)
+  useEffect(() => {
+    if (!session?.user || !pushEnabled) return;
+
+    const today = startOfDay(new Date());
+    const tomorrow = addDays(today, 1);
+    
+    const recurringTransactions = transactions.filter(t => t.isRecurring && t.recurringFrequency);
+
+    for (const transaction of recurringTransactions) {
+      const transactionDate = startOfDay(new Date(transaction.date));
+      let nextDueDate = transactionDate;
+
+      // Calculate next due date
+      while (nextDueDate <= today) {
+        switch (transaction.recurringFrequency) {
+          case 'daily':
+            nextDueDate = addDays(nextDueDate, 1);
+            break;
+          case 'weekly':
+            nextDueDate = addWeeks(nextDueDate, 1);
+            break;
+          case 'monthly':
+            nextDueDate = addMonths(nextDueDate, 1);
+            break;
+          case 'yearly':
+            nextDueDate = addYears(nextDueDate, 1);
+            break;
+          default:
+            nextDueDate = addMonths(nextDueDate, 1);
+        }
+      }
+
+      // Check if the next due date is within 24 hours
+      if (isWithinInterval(nextDueDate, { start: today, end: tomorrow })) {
+        const notifyKey = `${transaction.id}-${nextDueDate.toISOString()}`;
+        
+        if (!notifiedRef.current.has(notifyKey)) {
+          notifiedRef.current.add(notifyKey);
+          sendRecurringReminder(
+            transaction.description,
+            formatAmount(transaction.amount),
+            format(nextDueDate, 'MMM d')
+          );
+        }
+      }
+    }
+  }, [transactions, session, pushEnabled, sendRecurringReminder, formatAmount]);
 
   // Process recurring transactions on mount and when transactions change
   useEffect(() => {
