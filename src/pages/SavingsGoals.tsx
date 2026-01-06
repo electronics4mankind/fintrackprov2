@@ -319,24 +319,21 @@ export default function SavingsGoals() {
                 const daysRemaining = getDaysRemaining(goal.target_date);
                 const categoryInfo = getCategoryById(goal.category);
                 const CategoryIconComp = categoryInfo.icon;
-                const isCompleted = progress >= 100;
-                const isCelebrating = celebratingGoalId === goal.id;
-                const daysRemaining = getDaysRemaining(goal.target_date);
 
                 return (
                   <motion.div
                     key={goal.id}
                     layout
                     initial={{ opacity: 0, y: 20 }}
-                    animate={{ 
-                      opacity: 1, 
+                    animate={{
+                      opacity: 1,
                       y: 0,
                       scale: isCelebrating ? [1, 1.02, 1] : 1,
                     }}
                     exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ 
+                    transition={{
                       delay: index * 0.1,
-                      scale: { duration: 0.5, repeat: isCelebrating ? 2 : 0 }
+                      scale: { duration: 0.5, repeat: isCelebrating ? 2 : 0 },
                     }}
                     className={`glass-card p-4 relative overflow-hidden ${
                       isCompleted ? 'ring-2 ring-primary/50' : ''
@@ -378,31 +375,41 @@ export default function SavingsGoals() {
                       {/* Goal Details */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div 
-                              className="w-6 h-6 rounded-md flex items-center justify-center"
-                              style={{ backgroundColor: `${categoryInfo.color}20` }}
-                            >
-                              <CategoryIconComp className="w-3.5 h-3.5" style={{ color: categoryInfo.color }} />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <div
+                                className="w-6 h-6 rounded-md flex items-center justify-center"
+                                style={{ backgroundColor: `${categoryInfo.color}20` }}
+                              >
+                                <CategoryIconComp
+                                  className="w-3.5 h-3.5"
+                                  style={{ color: categoryInfo.color }}
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-semibold truncate">{goal.name}</p>
+                                <p className="text-xs text-muted-foreground">{categoryInfo.label}</p>
+                              </div>
                             </div>
-                            <div>
-                              <p className="font-semibold truncate">{goal.name}</p>
-                              <p className="text-xs text-muted-foreground">{categoryInfo.label}</p>
-                            </div>
+
+                            {(goal.target_date || daysRemaining) && (
+                              <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                                {goal.target_date && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <Calendar className="w-3 h-3" />
+                                    {format(new Date(goal.target_date), 'MMM d, yyyy')}
+                                  </span>
+                                )}
+                                {daysRemaining && (
+                                  <span className={daysRemaining === 'Overdue' ? 'text-destructive' : ''}>
+                                    {goal.target_date ? '• ' : ''}
+                                    {daysRemaining}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </div>
-                                  <Calendar className="w-3 h-3" />
-                                  {format(new Date(goal.target_date), 'MMM d, yyyy')}
-                                </span>
-                              )}
-                              {daysRemaining && (
-                                <span className={`${
-                                  daysRemaining === 'Overdue' ? 'text-destructive' : ''
-                                }`}>
-                                  • {daysRemaining}
-                                </span>
-                              )}
-                            </div>
-                          </div>
+
                           <div className="flex gap-1">
                             <Button
                               variant="ghost"
@@ -522,6 +529,19 @@ export default function SavingsGoals() {
               />
             </div>
 
+            <div className="space-y-2">
+              <GoalCategorySelect
+                value={formData.category}
+                onChange={(category) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    category: category.id,
+                    color: category.color,
+                  }))
+                }
+              />
+            </div>
+
             <Button onClick={handleSave} className="w-full">
               {editingGoal ? 'Update Goal' : 'Create Goal'}
             </Button>
@@ -538,7 +558,5 @@ export default function SavingsGoals() {
         formatAmount={formatAmount}
       />
     </AppLayout>
-  );
-}
   );
 }

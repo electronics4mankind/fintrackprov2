@@ -1,22 +1,22 @@
-import { 
-  Shield, 
-  Plane, 
-  Home, 
-  GraduationCap, 
+import type { ElementType } from 'react';
+import {
+  Shield,
+  Plane,
+  Home,
+  GraduationCap,
   Car,
   Gift,
   Heart,
   Briefcase,
   Sparkles,
-  Target
+  Target,
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-
 export interface GoalCategory {
   id: string;
   label: string;
-  icon: React.ElementType;
+  icon: ElementType;
   color: string;
 }
 
