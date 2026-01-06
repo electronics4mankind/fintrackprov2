@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Target, Plus, Edit, Trash2, Calendar, ArrowLeft, Sparkles, TrendingUp } from 'lucide-react';
+import { Target, Plus, Edit, Trash2, Calendar, ArrowLeft, Sparkles, TrendingUp, Coins } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,8 @@ import { format, differenceInDays } from 'date-fns';
 import { ProgressRing } from '@/components/goals/ProgressRing';
 import { MilestoneTracker } from '@/components/goals/MilestoneBadge';
 import { useConfetti } from '@/hooks/useConfetti';
+import { GoalCategorySelect, getCategoryById, GOAL_CATEGORIES } from '@/components/goals/GoalCategorySelect';
+import { QuickAddModal } from '@/components/goals/QuickAddModal';
 
 interface SavingsGoal {
   id: string;
@@ -22,6 +24,7 @@ interface SavingsGoal {
   current_amount: number;
   target_date: string | null;
   color: string;
+  category: string;
 }
 
 export default function SavingsGoals() {
@@ -32,11 +35,14 @@ export default function SavingsGoals() {
   const [showModal, setShowModal] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const [celebratingGoalId, setCelebratingGoalId] = useState<string | null>(null);
+  const [quickAddGoal, setQuickAddGoal] = useState<SavingsGoal | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     target_amount: '',
     current_amount: '',
     target_date: '',
+    category: 'general',
+    color: '#22c55e',
   });
   
   const previousAmountsRef = useRef<Record<string, number>>({});
@@ -66,6 +72,7 @@ export default function SavingsGoals() {
         current_amount: Number(g.current_amount),
         target_date: g.target_date,
         color: g.color || '#22c55e',
+        category: g.category || 'general',
       }));
       
       // Store current amounts for milestone detection
@@ -88,10 +95,12 @@ export default function SavingsGoals() {
         target_amount: goal.target_amount.toString(),
         current_amount: goal.current_amount.toString(),
         target_date: goal.target_date || '',
+        category: goal.category || 'general',
+        color: goal.color,
       });
     } else {
       setEditingGoal(null);
-      setFormData({ name: '', target_amount: '', current_amount: '0', target_date: '' });
+      setFormData({ name: '', target_amount: '', current_amount: '0', target_date: '', category: 'general', color: '#22c55e' });
     }
     setShowModal(true);
   };
@@ -104,6 +113,8 @@ export default function SavingsGoals() {
       target_amount: parseFloat(formData.target_amount),
       current_amount: parseFloat(formData.current_amount) || 0,
       target_date: formData.target_date || null,
+      category: formData.category,
+      color: formData.color,
     };
 
     if (editingGoal) {
@@ -180,6 +191,14 @@ export default function SavingsGoals() {
     
     previousAmountsRef.current[goal.id] = newAmount;
     loadGoals();
+  };
+
+  const handleQuickAdd = async (amount: number, notes: string) => {
+    if (!quickAddGoal) return;
+    await handleAddFunds(quickAddGoal, amount);
+    if (notes) {
+      toast({ description: `Note: ${notes}` });
+    }
   };
 
   const getMilestoneMessage = (milestone: number): string => {
@@ -298,6 +317,11 @@ export default function SavingsGoals() {
                 const isCompleted = progress >= 100;
                 const isCelebrating = celebratingGoalId === goal.id;
                 const daysRemaining = getDaysRemaining(goal.target_date);
+                const categoryInfo = getCategoryById(goal.category);
+                const CategoryIconComp = categoryInfo.icon;
+                const isCompleted = progress >= 100;
+                const isCelebrating = celebratingGoalId === goal.id;
+                const daysRemaining = getDaysRemaining(goal.target_date);
 
                 return (
                   <motion.div
@@ -354,11 +378,18 @@ export default function SavingsGoals() {
                       {/* Goal Details */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between mb-2">
-                          <div>
-                            <p className="font-semibold truncate">{goal.name}</p>
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                              {goal.target_date && (
-                                <span className="flex items-center gap-1">
+                          <div className="flex items-center gap-2">
+                            <div 
+                              className="w-6 h-6 rounded-md flex items-center justify-center"
+                              style={{ backgroundColor: `${categoryInfo.color}20` }}
+                            >
+                              <CategoryIconComp className="w-3.5 h-3.5" style={{ color: categoryInfo.color }} />
+                            </div>
+                            <div>
+                              <p className="font-semibold truncate">{goal.name}</p>
+                              <p className="text-xs text-muted-foreground">{categoryInfo.label}</p>
+                            </div>
+                          </div>
                                   <Calendar className="w-3 h-3" />
                                   {format(new Date(goal.target_date), 'MMM d, yyyy')}
                                 </span>
@@ -408,17 +439,15 @@ export default function SavingsGoals() {
                         {/* Quick Add Buttons */}
                         {!isCompleted && (
                           <div className="flex gap-2 mt-3">
-                            {[100, 500, 1000].map((amount) => (
-                              <Button
-                                key={amount}
-                                variant="outline"
-                                size="sm"
-                                className="flex-1 text-xs h-7"
-                                onClick={() => handleAddFunds(goal, amount)}
-                              >
-                                +{amount}
-                              </Button>
-                            ))}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="flex-1 text-xs h-7"
+                              onClick={() => setQuickAddGoal(goal)}
+                            >
+                              <Coins className="w-3 h-3 mr-1" />
+                              Add Funds
+                            </Button>
                           </div>
                         )}
 
@@ -499,6 +528,17 @@ export default function SavingsGoals() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Quick Add Modal */}
+      <QuickAddModal
+        open={!!quickAddGoal}
+        onOpenChange={(open) => !open && setQuickAddGoal(null)}
+        goalName={quickAddGoal?.name || ''}
+        onAdd={handleQuickAdd}
+        formatAmount={formatAmount}
+      />
     </AppLayout>
+  );
+}
   );
 }

@@ -82,6 +82,7 @@ export type Database = {
       }
       savings_goals: {
         Row: {
+          category: string | null
           color: string | null
           created_at: string
           current_amount: number
@@ -94,6 +95,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          category?: string | null
           color?: string | null
           created_at?: string
           current_amount?: number
@@ -106,6 +108,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          category?: string | null
           color?: string | null
           created_at?: string
           current_amount?: number
@@ -164,6 +167,48 @@ export type Database = {
           is_recurring?: boolean | null
           recurring_frequency?: string | null
           remarks?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      upcoming_payments: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          description: string
+          due_date: string
+          id: string
+          notes: string | null
+          status: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          description: string
+          due_date: string
+          id?: string
+          notes?: string | null
+          status?: string
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          description?: string
+          due_date?: string
+          id?: string
+          notes?: string | null
+          status?: string
           type?: string
           updated_at?: string
           user_id?: string

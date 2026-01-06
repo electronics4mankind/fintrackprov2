@@ -16,7 +16,8 @@ import {
   FileText,
   Shield,
   MessageSquare,
-  Target
+  Target,
+  CalendarClock
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
@@ -48,6 +49,7 @@ const menuSections = [
       { icon: Settings, label: 'Settings', path: '/settings', description: 'Currency, preferences' },
       { icon: User, label: 'Profile', path: '/profile', description: 'Your personal info' },
       { icon: Target, label: 'Savings Goals', path: '/savings-goals', description: 'Track your targets' },
+      { icon: CalendarClock, label: 'Upcoming', path: '/upcoming', description: 'Plan payments & income' },
       { icon: Sparkles, label: 'AI Insights', path: '/insights', description: 'Smart analysis' },
       { icon: RefreshCw, label: 'Recurring', path: '/recurring', description: 'Auto transactions' },
     ],
