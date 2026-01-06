@@ -6,15 +6,15 @@ import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval, eachMont
 import { Button } from '@/components/ui/button';
 import { BarChart3 } from 'lucide-react';
 
-type TimeRange = '6m' | '12m';
+type TimeRange = '3m' | '6m' | '12m';
 
 export function MonthlyComparisonChart() {
   const { transactions, formatAmount } = useApp();
-  const [timeRange, setTimeRange] = useState<TimeRange>('6m');
+  const [timeRange, setTimeRange] = useState<TimeRange>('3m');
 
   const chartData = useMemo(() => {
     const now = new Date();
-    const monthsBack = timeRange === '6m' ? 5 : 11;
+    const monthsBack = timeRange === '3m' ? 2 : timeRange === '6m' ? 5 : 11;
     
     const months = eachMonthOfInterval({
       start: subMonths(now, monthsBack),
@@ -87,10 +87,18 @@ export function MonthlyComparisonChart() {
           <Button
             variant="ghost"
             size="sm"
+            onClick={() => setTimeRange('3m')}
+            className={timeRange === '3m' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
+          >
+            3M
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setTimeRange('6m')}
             className={timeRange === '6m' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
           >
-            6 Months
+            6M
           </Button>
           <Button
             variant="ghost"
@@ -98,7 +106,7 @@ export function MonthlyComparisonChart() {
             onClick={() => setTimeRange('12m')}
             className={timeRange === '12m' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
           >
-            12 Months
+            12M
           </Button>
         </div>
       </div>

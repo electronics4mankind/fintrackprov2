@@ -14,10 +14,45 @@ export interface BudgetAlert {
   limit: number;
 }
 
+const ALERT_STORAGE_KEY = 'budget_alerts_shown';
+
+function getAlertStorageKey(date: Date): string {
+  return `${ALERT_STORAGE_KEY}_${format(date, 'yyyy-MM-dd')}`;
+}
+
+function getShownAlertsToday(): Set<string> {
+  const key = getAlertStorageKey(new Date());
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored) {
+      return new Set(JSON.parse(stored));
+    }
+  } catch (e) {
+    console.error('Error reading alert storage:', e);
+  }
+  return new Set();
+}
+
+function markAlertShown(alertKey: string): void {
+  const key = getAlertStorageKey(new Date());
+  const shown = getShownAlertsToday();
+  shown.add(alertKey);
+  try {
+    localStorage.setItem(key, JSON.stringify([...shown]));
+    // Clean up old entries (keep only today's)
+    Object.keys(localStorage)
+      .filter(k => k.startsWith(ALERT_STORAGE_KEY) && k !== key)
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) {
+    console.error('Error saving alert storage:', e);
+  }
+}
+
 export function useBudgetAlerts() {
   const { budgets, transactions, formatAmount } = useApp();
   const { sendBudgetAlert, isEnabled: pushEnabled } = usePushNotifications();
   const alertedBudgets = useRef<Set<string>>(new Set());
+  const hasCheckedToday = useRef(false);
   
   const currentMonth = format(new Date(), 'yyyy-MM');
   
@@ -63,33 +98,42 @@ export function useBudgetAlerts() {
     return alerts;
   }, [budgets, transactions, currentMonth]);
 
-  // Show toast and push notifications for new alerts
+  // Show toast and push notifications for new alerts - once per day per category
   useEffect(() => {
-    budgetAlerts.forEach(alert => {
-      const alertKey = `${alert.id}-${alert.type}`;
-      
-      if (!alertedBudgets.current.has(alertKey)) {
-        alertedBudgets.current.add(alertKey);
-        
-        const categoryLabel = CATEGORY_INFO[alert.category as keyof typeof CATEGORY_INFO]?.label || alert.category;
-        
-        if (alert.type === 'exceeded') {
-          toast({
-            title: '🚨 Budget Exceeded!',
-            description: `${categoryLabel}: You've spent ${formatAmount(alert.spent)} (${alert.percentage.toFixed(0)}% of ${formatAmount(alert.limit)})`,
-            variant: 'destructive',
-          });
-        } else {
-          toast({
-            title: '⚠️ Budget Warning',
-            description: `${categoryLabel}: You're at ${alert.percentage.toFixed(0)}% of your budget (${formatAmount(alert.spent)} of ${formatAmount(alert.limit)})`,
-          });
-        }
+    if (hasCheckedToday.current) return;
+    hasCheckedToday.current = true;
 
-        // Send push notification if enabled
-        if (pushEnabled) {
-          sendBudgetAlert(categoryLabel, alert.percentage, alert.type === 'exceeded');
-        }
+    const shownToday = getShownAlertsToday();
+
+    budgetAlerts.forEach(alert => {
+      const alertKey = `${alert.category}-${alert.type}`;
+      
+      // Skip if already shown today (persisted) or in this session
+      if (shownToday.has(alertKey) || alertedBudgets.current.has(alertKey)) {
+        return;
+      }
+
+      alertedBudgets.current.add(alertKey);
+      markAlertShown(alertKey);
+      
+      const categoryLabel = CATEGORY_INFO[alert.category as keyof typeof CATEGORY_INFO]?.label || alert.category;
+      
+      if (alert.type === 'exceeded') {
+        toast({
+          title: '🚨 Budget Exceeded!',
+          description: `${categoryLabel}: You've spent ${formatAmount(alert.spent)} (${alert.percentage.toFixed(0)}% of ${formatAmount(alert.limit)})`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: '⚠️ Budget Warning',
+          description: `${categoryLabel}: You're at ${alert.percentage.toFixed(0)}% of your budget (${formatAmount(alert.spent)} of ${formatAmount(alert.limit)})`,
+        });
+      }
+
+      // Send push notification if enabled
+      if (pushEnabled) {
+        sendBudgetAlert(categoryLabel, alert.percentage, alert.type === 'exceeded');
       }
     });
   }, [budgetAlerts, formatAmount, pushEnabled, sendBudgetAlert]);
