@@ -12,6 +12,7 @@ import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
+import { EmailNotificationSettings } from '@/components/settings/EmailNotificationSettings';
 
 export default function Settings() {
   const { user, currency, setCurrency, logout } = useApp();
@@ -152,9 +153,21 @@ export default function Settings() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <h2 className="text-sm font-medium text-muted-foreground mb-3">Notifications</h2>
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">Push Notifications</h2>
           <div className="glass-card p-4">
             <NotificationSettings />
+          </div>
+        </motion.div>
+
+        {/* Email Notification Settings */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+        >
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">Email Notifications</h2>
+          <div className="glass-card p-4">
+            <EmailNotificationSettings />
           </div>
         </motion.div>
 
