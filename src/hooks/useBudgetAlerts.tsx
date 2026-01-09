@@ -3,7 +3,8 @@ import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { CATEGORY_INFO } from '@/types';
-import { format, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { format, startOfMonth, endOfMonth, isWithinInterval, isMonday, getDay } from 'date-fns';
+import { addNotificationToHistory } from '@/pages/NotificationHistory';
 
 export interface BudgetAlert {
   id: string;
@@ -15,9 +16,15 @@ export interface BudgetAlert {
 }
 
 const ALERT_STORAGE_KEY = 'budget_alerts_shown';
+const WEEKLY_SUMMARY_KEY = 'weekly_summary_shown';
 
 function getAlertStorageKey(date: Date): string {
   return `${ALERT_STORAGE_KEY}_${format(date, 'yyyy-MM-dd')}`;
+}
+
+function getWeeklySummaryKey(date: Date): string {
+  // Use ISO week number to track weekly summaries
+  return `${WEEKLY_SUMMARY_KEY}_${format(date, 'yyyy-ww')}`;
 }
 
 function getShownAlertsToday(): Set<string> {
@@ -31,6 +38,29 @@ function getShownAlertsToday(): Set<string> {
     console.error('Error reading alert storage:', e);
   }
   return new Set();
+}
+
+function hasShownWeeklySummary(): boolean {
+  const key = getWeeklySummaryKey(new Date());
+  try {
+    return localStorage.getItem(key) === 'true';
+  } catch (e) {
+    console.error('Error reading weekly summary storage:', e);
+  }
+  return false;
+}
+
+function markWeeklySummaryShown(): void {
+  const key = getWeeklySummaryKey(new Date());
+  try {
+    localStorage.setItem(key, 'true');
+    // Clean up old weekly summary keys
+    Object.keys(localStorage)
+      .filter(k => k.startsWith(WEEKLY_SUMMARY_KEY) && k !== key)
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) {
+    console.error('Error saving weekly summary storage:', e);
+  }
 }
 
 function markAlertShown(alertKey: string): void {
@@ -50,11 +80,44 @@ function markAlertShown(alertKey: string): void {
 
 export function useBudgetAlerts() {
   const { budgets, transactions, formatAmount } = useApp();
-  const { sendBudgetAlert, isEnabled: pushEnabled } = usePushNotifications();
+  const { sendBudgetAlert, sendNotification, isEnabled: pushEnabled } = usePushNotifications();
   const alertedBudgets = useRef<Set<string>>(new Set());
   const hasCheckedToday = useRef(false);
+  const hasCheckedWeekly = useRef(false);
   
   const currentMonth = format(new Date(), 'yyyy-MM');
+  
+  // Calculate monthly spending stats
+  const monthlyStats = useMemo(() => {
+    const monthStart = startOfMonth(new Date());
+    const monthEnd = endOfMonth(new Date());
+    
+    let totalBudget = 0;
+    let totalSpent = 0;
+    let totalIncome = 0;
+    
+    budgets
+      .filter(b => b.month === currentMonth)
+      .forEach(budget => {
+        totalBudget += budget.limit;
+      });
+    
+    transactions.forEach(t => {
+      const txDate = new Date(t.date);
+      if (isWithinInterval(txDate, { start: monthStart, end: monthEnd })) {
+        if (t.type === 'expense') {
+          totalSpent += t.amount;
+        } else if (t.type === 'income') {
+          totalIncome += t.amount;
+        }
+      }
+    });
+    
+    const budgetUsedPercent = totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
+    const savingsRate = totalIncome > 0 ? ((totalIncome - totalSpent) / totalIncome) * 100 : 0;
+    
+    return { totalBudget, totalSpent, totalIncome, budgetUsedPercent, savingsRate };
+  }, [budgets, transactions, currentMonth]);
   
   const budgetAlerts = useMemo(() => {
     const monthStart = startOfMonth(new Date());
@@ -118,16 +181,29 @@ export function useBudgetAlerts() {
       
       const categoryLabel = CATEGORY_INFO[alert.category as keyof typeof CATEGORY_INFO]?.label || alert.category;
       
+      const title = alert.type === 'exceeded' ? '🚨 Budget Exceeded!' : '⚠️ Budget Warning';
+      const message = alert.type === 'exceeded'
+        ? `${categoryLabel}: You've spent ${formatAmount(alert.spent)} (${alert.percentage.toFixed(0)}% of ${formatAmount(alert.limit)})`
+        : `${categoryLabel}: You're at ${alert.percentage.toFixed(0)}% of your budget (${formatAmount(alert.spent)} of ${formatAmount(alert.limit)})`;
+      
+      // Add to notification history
+      addNotificationToHistory({
+        type: alert.type,
+        category: alert.category,
+        title,
+        message,
+      });
+      
       if (alert.type === 'exceeded') {
         toast({
-          title: '🚨 Budget Exceeded!',
-          description: `${categoryLabel}: You've spent ${formatAmount(alert.spent)} (${alert.percentage.toFixed(0)}% of ${formatAmount(alert.limit)})`,
+          title,
+          description: message,
           variant: 'destructive',
         });
       } else {
         toast({
-          title: '⚠️ Budget Warning',
-          description: `${categoryLabel}: You're at ${alert.percentage.toFixed(0)}% of your budget (${formatAmount(alert.spent)} of ${formatAmount(alert.limit)})`,
+          title,
+          description: message,
         });
       }
 
@@ -137,6 +213,53 @@ export function useBudgetAlerts() {
       }
     });
   }, [budgetAlerts, formatAmount, pushEnabled, sendBudgetAlert]);
+
+  // Weekly budget summary notification - every Monday
+  useEffect(() => {
+    if (hasCheckedWeekly.current) return;
+    hasCheckedWeekly.current = true;
+
+    const today = new Date();
+    const isMondayToday = isMonday(today);
+    
+    // Only show on Mondays and if not already shown this week
+    if (!isMondayToday || hasShownWeeklySummary()) {
+      return;
+    }
+    
+    markWeeklySummaryShown();
+    
+    const { totalSpent, totalBudget, budgetUsedPercent, savingsRate, totalIncome } = monthlyStats;
+    
+    const title = '📊 Weekly Budget Summary';
+    let message = '';
+    
+    if (totalBudget > 0) {
+      message = `This month: ${formatAmount(totalSpent)} spent of ${formatAmount(totalBudget)} budget (${budgetUsedPercent.toFixed(0)}% used).`;
+      if (savingsRate > 0) {
+        message += ` Savings rate: ${savingsRate.toFixed(0)}%`;
+      }
+    } else {
+      message = `This month: ${formatAmount(totalSpent)} spent, ${formatAmount(totalIncome)} earned.`;
+    }
+    
+    // Add to notification history
+    addNotificationToHistory({
+      type: 'weekly_summary',
+      title,
+      message,
+    });
+    
+    toast({
+      title,
+      description: message,
+    });
+    
+    // Send push notification if enabled
+    if (pushEnabled) {
+      sendNotification(title, { body: message, tag: 'weekly-summary' });
+    }
+  }, [monthlyStats, formatAmount, pushEnabled, sendNotification]);
 
   return budgetAlerts;
 }

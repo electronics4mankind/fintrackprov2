@@ -17,7 +17,8 @@ import {
   Shield,
   MessageSquare,
   Target,
-  CalendarClock
+  CalendarClock,
+  Bell
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
@@ -48,6 +49,7 @@ const menuSections = [
     items: [
       { icon: Settings, label: 'Settings', path: '/settings', description: 'Currency, preferences' },
       { icon: User, label: 'Profile', path: '/profile', description: 'Your personal info' },
+      { icon: Bell, label: 'Notifications', path: '/notifications', description: 'Budget alerts history' },
       { icon: Target, label: 'Savings Goals', path: '/savings-goals', description: 'Track your targets' },
       { icon: CalendarClock, label: 'Upcoming', path: '/upcoming', description: 'Plan payments & income' },
       { icon: Sparkles, label: 'AI Insights', path: '/insights', description: 'Smart analysis' },
