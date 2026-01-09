@@ -28,6 +28,8 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
+import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
+import { Badge } from '@/components/ui/badge';
 
 interface NavItem {
   icon: React.ElementType;
@@ -79,6 +81,7 @@ export function BottomNav() {
   const navigate = useNavigate();
   const { logout } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { unreadCount } = useUnreadNotifications();
 
   const handleNavClick = (item: NavItem) => {
     if (item.label === 'More') {
@@ -140,11 +143,19 @@ export function BottomNav() {
                       <item.icon className="w-6 h-6 text-primary-foreground" />
                     </div>
                   ) : (
-                    <>
+                    <div className="relative">
                       <item.icon className={cn('w-5 h-5', isActive && 'text-primary')} />
-                      <span className="text-xs font-medium">{item.label}</span>
-                    </>
+                      {item.label === 'More' && unreadCount > 0 && (
+                        <Badge 
+                          variant="destructive" 
+                          className="absolute -top-2 -right-2 h-4 min-w-4 px-1 text-[10px] flex items-center justify-center"
+                        >
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </Badge>
+                      )}
+                    </div>
                   )}
+                  {!isHome && <span className="text-xs font-medium">{item.label}</span>}
                 </button>
               );
             })}
