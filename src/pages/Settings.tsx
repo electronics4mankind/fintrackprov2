@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { EmailNotificationSettings } from '@/components/settings/EmailNotificationSettings';
+import { SecurityOverview } from '@/components/settings/SecurityOverview';
 
 export default function Settings() {
   const { user, currency, setCurrency, logout } = useApp();
@@ -64,17 +65,9 @@ export default function Settings() {
         },
       ],
     },
-    {
-      title: 'Security',
-      items: [
-        {
-          icon: Shield,
-          label: 'Change Password',
-          onClick: () => {},
-        },
-      ],
-    },
   ];
+
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
 
   return (
     <AppLayout>
@@ -171,6 +164,28 @@ export default function Settings() {
           </div>
         </motion.div>
 
+        {/* Security Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">Security & Privacy</h2>
+          <div 
+            className="glass-card p-4 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors"
+            onClick={() => setShowSecurityModal(true)}
+          >
+            <div className="flex items-center gap-3">
+              <Shield className="w-5 h-5 text-green-500" />
+              <div>
+                <p className="font-medium">Security Overview</p>
+                <p className="text-sm text-muted-foreground">View security features & data privacy</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          </div>
+        </motion.div>
+
         {/* Logout */}
         <Button
           variant="outline"
@@ -219,6 +234,19 @@ export default function Settings() {
               </button>
             ))}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Security Modal */}
+      <Dialog open={showSecurityModal} onOpenChange={setShowSecurityModal}>
+        <DialogContent className="bg-card border-border max-h-[85vh] overflow-y-auto max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <Shield className="w-5 h-5 text-green-500" />
+              Security & Privacy
+            </DialogTitle>
+          </DialogHeader>
+          <SecurityOverview />
         </DialogContent>
       </Dialog>
     </AppLayout>

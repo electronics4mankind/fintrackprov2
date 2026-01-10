@@ -1,18 +1,23 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone } from 'lucide-react';
+import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
-import { z } from 'zod';
+import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
+import { 
+  emailSchema, 
+  strongPasswordSchema, 
+  nameSchema, 
+  phoneSchema,
+  checkRateLimit,
+  getRateLimitRemaining 
+} from '@/lib/security';
 
 type AuthMode = 'login' | 'signup';
-
-const emailSchema = z.string().email('Please enter a valid email address');
-const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -37,6 +42,19 @@ export default function Auth() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Rate limiting check
+    const rateLimitKey = `auth_${mode}`;
+    if (!checkRateLimit(rateLimitKey, 5, 60000)) {
+      const { resetIn } = getRateLimitRemaining(rateLimitKey);
+      toast({
+        title: 'Too many attempts',
+        description: `Please wait ${resetIn} seconds before trying again.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+    
     setIsSubmitting(true);
 
     try {
@@ -52,19 +70,19 @@ export default function Auth() {
         return;
       }
 
-      // Validate password
-      const passwordResult = passwordSchema.safeParse(formData.password);
-      if (!passwordResult.success) {
-        toast({
-          title: 'Invalid password',
-          description: passwordResult.error.errors[0].message,
-          variant: 'destructive',
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
       if (mode === 'signup') {
+        // Validate password with strong requirements for signup
+        const passwordResult = strongPasswordSchema.safeParse(formData.password);
+        if (!passwordResult.success) {
+          toast({
+            title: 'Weak password',
+            description: passwordResult.error.errors[0].message,
+            variant: 'destructive',
+          });
+          setIsSubmitting(false);
+          return;
+        }
+        
         if (formData.password !== formData.confirmPassword) {
           toast({
             title: 'Passwords do not match',
@@ -75,10 +93,24 @@ export default function Auth() {
           return;
         }
 
-        if (!formData.name.trim()) {
+        // Validate name
+        const nameResult = nameSchema.safeParse(formData.name);
+        if (!nameResult.success) {
           toast({
-            title: 'Name required',
-            description: 'Please enter your name.',
+            title: 'Invalid name',
+            description: nameResult.error.errors[0].message,
+            variant: 'destructive',
+          });
+          setIsSubmitting(false);
+          return;
+        }
+        
+        // Validate phone if provided
+        const phoneResult = phoneSchema.safeParse(formData.phone);
+        if (!phoneResult.success) {
+          toast({
+            title: 'Invalid phone number',
+            description: phoneResult.error.errors[0].message,
             variant: 'destructive',
           });
           setIsSubmitting(false);
@@ -100,6 +132,17 @@ export default function Auth() {
           });
         }
       } else {
+        // For login, just check password exists (actual validation on server)
+        if (!formData.password || formData.password.length < 6) {
+          toast({
+            title: 'Invalid password',
+            description: 'Password must be at least 6 characters.',
+            variant: 'destructive',
+          });
+          setIsSubmitting(false);
+          return;
+        }
+        
         const result = await login(formData.email.trim(), formData.password);
         if (result.success) {
           toast({
@@ -271,6 +314,9 @@ export default function Auth() {
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
+                {mode === 'signup' && formData.password && (
+                  <PasswordStrengthIndicator password={formData.password} />
+                )}
               </div>
 
               {mode === 'signup' && (
