@@ -3,8 +3,9 @@ import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { CATEGORY_INFO } from '@/types';
-import { format, startOfMonth, endOfMonth, isWithinInterval, isMonday, getDay } from 'date-fns';
+import { format, startOfMonth, endOfMonth, isWithinInterval, isMonday } from 'date-fns';
 import { addNotificationToHistory } from '@/pages/NotificationHistory';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface BudgetAlert {
   id: string;
@@ -79,11 +80,12 @@ function markAlertShown(alertKey: string): void {
 }
 
 export function useBudgetAlerts() {
-  const { budgets, transactions, formatAmount } = useApp();
+  const { budgets, transactions, formatAmount, user, currency } = useApp();
   const { sendBudgetAlert, sendNotification, isEnabled: pushEnabled } = usePushNotifications();
   const alertedBudgets = useRef<Set<string>>(new Set());
   const hasCheckedToday = useRef(false);
   const hasCheckedWeekly = useRef(false);
+  const emailSentAlerts = useRef<Set<string>>(new Set());
   
   const currentMonth = format(new Date(), 'yyyy-MM');
   
@@ -161,6 +163,36 @@ export function useBudgetAlerts() {
     return alerts;
   }, [budgets, transactions, currentMonth]);
 
+  // Send email alert for exceeded budget
+  const sendBudgetAlertEmail = async (alert: BudgetAlert, categoryLabel: string) => {
+    try {
+      // Check if user has email alerts enabled
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('email, name, email_budget_alerts')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (!profile?.email_budget_alerts || !profile?.email) return;
+
+      await supabase.functions.invoke('send-budget-alert', {
+        body: {
+          email: profile.email,
+          name: profile.name || 'User',
+          category: categoryLabel,
+          spent: alert.spent,
+          limit: alert.limit,
+          percentage: alert.percentage,
+          currencySymbol: currency.symbol,
+        },
+      });
+      
+      console.log('Budget alert email sent for:', categoryLabel);
+    } catch (error) {
+      console.error('Error sending budget alert email:', error);
+    }
+  };
+
   // Show toast and push notifications for new alerts - once per day per category
   useEffect(() => {
     if (hasCheckedToday.current) return;
@@ -200,6 +232,12 @@ export function useBudgetAlerts() {
           description: message,
           variant: 'destructive',
         });
+        
+        // Send email alert for exceeded budgets
+        if (!emailSentAlerts.current.has(alertKey)) {
+          emailSentAlerts.current.add(alertKey);
+          sendBudgetAlertEmail(alert, categoryLabel);
+        }
       } else {
         toast({
           title,
@@ -212,7 +250,7 @@ export function useBudgetAlerts() {
         sendBudgetAlert(categoryLabel, alert.percentage, alert.type === 'exceeded');
       }
     });
-  }, [budgetAlerts, formatAmount, pushEnabled, sendBudgetAlert]);
+  }, [budgetAlerts, formatAmount, pushEnabled, sendBudgetAlert, user, currency]);
 
   // Weekly budget summary notification - every Monday
   useEffect(() => {
