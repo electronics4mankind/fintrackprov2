@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun } from 'lucide-react';
+import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Download, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { EmailNotificationSettings } from '@/components/settings/EmailNotificationSettings';
 import { SecurityOverview } from '@/components/settings/SecurityOverview';
+import { DataExport } from '@/components/settings/DataExport';
+import { SessionManagement } from '@/components/settings/SessionManagement';
 
 export default function Settings() {
   const { user, currency, setCurrency, logout } = useApp();
@@ -68,7 +70,8 @@ export default function Settings() {
   ];
 
   const [showSecurityModal, setShowSecurityModal] = useState(false);
-
+  const [showDataExportModal, setShowDataExportModal] = useState(false);
+  const [showSessionModal, setShowSessionModal] = useState(false);
   return (
     <AppLayout>
       <div className="px-4 pt-6 pb-4 space-y-6">
@@ -171,15 +174,52 @@ export default function Settings() {
           transition={{ delay: 0.5 }}
         >
           <h2 className="text-sm font-medium text-muted-foreground mb-3">Security & Privacy</h2>
+          <div className="glass-card divide-y divide-border">
+            <div 
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors"
+              onClick={() => setShowSecurityModal(true)}
+            >
+              <div className="flex items-center gap-3">
+                <Shield className="w-5 h-5 text-green-500" />
+                <div>
+                  <p className="font-medium">Security Overview</p>
+                  <p className="text-sm text-muted-foreground">View security features & data privacy</p>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </div>
+            <div 
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors"
+              onClick={() => setShowSessionModal(true)}
+            >
+              <div className="flex items-center gap-3">
+                <Smartphone className="w-5 h-5 text-blue-500" />
+                <div>
+                  <p className="font-medium">Session Management</p>
+                  <p className="text-sm text-muted-foreground">View & manage active sessions</p>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Data Export Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 }}
+        >
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">Data Management</h2>
           <div 
             className="glass-card p-4 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => setShowSecurityModal(true)}
+            onClick={() => setShowDataExportModal(true)}
           >
             <div className="flex items-center gap-3">
-              <Shield className="w-5 h-5 text-green-500" />
+              <Download className="w-5 h-5 text-primary" />
               <div>
-                <p className="font-medium">Security Overview</p>
-                <p className="text-sm text-muted-foreground">View security features & data privacy</p>
+                <p className="font-medium">Export Data</p>
+                <p className="text-sm text-muted-foreground">Download all your financial data</p>
               </div>
             </div>
             <ChevronRight className="w-5 h-5 text-muted-foreground" />
@@ -247,6 +287,32 @@ export default function Settings() {
             </DialogTitle>
           </DialogHeader>
           <SecurityOverview />
+        </DialogContent>
+      </Dialog>
+
+      {/* Session Management Modal */}
+      <Dialog open={showSessionModal} onOpenChange={setShowSessionModal}>
+        <DialogContent className="bg-card border-border max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <Smartphone className="w-5 h-5 text-blue-500" />
+              Session Management
+            </DialogTitle>
+          </DialogHeader>
+          <SessionManagement />
+        </DialogContent>
+      </Dialog>
+
+      {/* Data Export Modal */}
+      <Dialog open={showDataExportModal} onOpenChange={setShowDataExportModal}>
+        <DialogContent className="bg-card border-border max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <Download className="w-5 h-5 text-primary" />
+              Export Your Data
+            </DialogTitle>
+          </DialogHeader>
+          <DataExport />
         </DialogContent>
       </Dialog>
     </AppLayout>

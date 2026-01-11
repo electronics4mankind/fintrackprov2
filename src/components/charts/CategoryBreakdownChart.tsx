@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { useApp } from '@/contexts/AppContext';
 import { CATEGORY_INFO } from '@/types';
 import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const COLORS = [
   'hsl(160, 84%, 39%)', // primary
@@ -16,6 +17,10 @@ const COLORS = [
   'hsl(25, 95%, 53%)',  // orange
   'hsl(142, 76%, 36%)', // green
   'hsl(199, 89%, 48%)', // cyan
+  'hsl(45, 93%, 47%)',  // gold
+  'hsl(300, 60%, 50%)', // magenta
+  'hsl(190, 70%, 45%)', // sky
+  'hsl(15, 85%, 55%)',  // coral
 ];
 
 export function CategoryBreakdownChart() {
@@ -62,25 +67,28 @@ export function CategoryBreakdownChart() {
     >
       <h3 className="font-display font-semibold mb-4">Category Breakdown</h3>
       
-      <div className="h-64">
+      {/* Pie Chart - No labels on chart for clean look */}
+      <div className="h-52 sm:h-64">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={chartData.data}
               cx="50%"
               cy="50%"
-              innerRadius={50}
-              outerRadius={80}
+              innerRadius={45}
+              outerRadius={75}
               paddingAngle={2}
               dataKey="value"
-              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              label={false}
               labelLine={false}
             >
               {chartData.data.map((_, index) => (
                 <Cell 
                   key={`cell-${index}`} 
                   fill={COLORS[index % COLORS.length]}
-                  className="transition-opacity hover:opacity-80"
+                  className="transition-opacity hover:opacity-80 cursor-pointer"
+                  stroke="hsl(var(--background))"
+                  strokeWidth={2}
                 />
               ))}
             </Pie>
@@ -89,26 +97,33 @@ export function CategoryBreakdownChart() {
               contentStyle={{ 
                 backgroundColor: 'hsl(var(--card))', 
                 border: '1px solid hsl(var(--border))',
-                borderRadius: '8px'
+                borderRadius: '8px',
+                fontSize: '14px'
               }}
             />
           </PieChart>
         </ResponsiveContainer>
       </div>
 
-      {/* Legend */}
-      <div className="grid grid-cols-2 gap-2 mt-4">
-        {chartData.data.slice(0, 6).map((item, index) => (
-          <div key={item.name} className="flex items-center gap-2 text-sm">
-            <div 
-              className="w-3 h-3 rounded-full shrink-0"
-              style={{ backgroundColor: COLORS[index % COLORS.length] }}
-            />
-            <span className="truncate text-muted-foreground">{item.name}</span>
-            <span className="ml-auto font-medium">{((item.value / chartData.total) * 100).toFixed(0)}%</span>
-          </div>
-        ))}
-      </div>
+      {/* Legend - All categories in 2 columns with scroll for many items */}
+      <ScrollArea className="max-h-48 mt-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+          {chartData.data.map((item, index) => (
+            <div key={item.name} className="flex items-center gap-2 text-sm py-1">
+              <div 
+                className="w-3 h-3 rounded-full shrink-0"
+                style={{ backgroundColor: COLORS[index % COLORS.length] }}
+              />
+              <span className="truncate text-muted-foreground flex-1 min-w-0" title={item.name}>
+                {item.name}
+              </span>
+              <span className="font-medium shrink-0 tabular-nums">
+                {((item.value / chartData.total) * 100).toFixed(0)}%
+              </span>
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
     </motion.div>
   );
 }
