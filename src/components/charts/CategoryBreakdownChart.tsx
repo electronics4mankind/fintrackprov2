@@ -4,7 +4,6 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { useApp } from '@/contexts/AppContext';
 import { CATEGORY_INFO } from '@/types';
 import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 const COLORS = [
   'hsl(160, 84%, 39%)', // primary
@@ -105,25 +104,28 @@ export function CategoryBreakdownChart() {
         </ResponsiveContainer>
       </div>
 
-      {/* Legend - All categories in 2 columns with scroll for many items */}
-      <ScrollArea className="max-h-48 mt-4">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+      {/* Legend - All categories in responsive grid with proper visibility */}
+      <div className="mt-4 max-h-56 overflow-y-auto">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-4">
           {chartData.data.map((item, index) => (
-            <div key={item.name} className="flex items-center gap-2 text-sm py-1">
+            <div key={item.name} className="flex items-center gap-1.5 sm:gap-2 py-1">
               <div 
-                className="w-3 h-3 rounded-full shrink-0"
+                className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full shrink-0"
                 style={{ backgroundColor: COLORS[index % COLORS.length] }}
               />
-              <span className="truncate text-muted-foreground flex-1 min-w-0" title={item.name}>
+              <span 
+                className="truncate text-foreground text-xs sm:text-sm flex-1 min-w-0 font-medium" 
+                title={item.name}
+              >
                 {item.name}
               </span>
-              <span className="font-medium shrink-0 tabular-nums">
+              <span className="font-semibold shrink-0 tabular-nums text-xs sm:text-sm text-foreground">
                 {((item.value / chartData.total) * 100).toFixed(0)}%
               </span>
             </div>
           ))}
         </div>
-      </ScrollArea>
+      </div>
     </motion.div>
   );
 }
