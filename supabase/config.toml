@@ -1,1 +1,7 @@
 project_id = "vrhioruxroyxunrabznr"
+
+[functions.send-monthly-report]
+verify_jwt = false
+
+[functions.send-recurring-reminder]
+verify_jwt = false

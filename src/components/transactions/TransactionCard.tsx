@@ -48,28 +48,28 @@ export function TransactionCard({
       <CategoryIcon category={transaction.category} showBackground size="lg" />
 
       <div className="flex-1 min-w-0">
-        <p className="font-medium truncate">{transaction.description}</p>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{categoryInfo.label}</span>
-          <span>•</span>
-          <span>{format(new Date(transaction.date), 'MMM d, h:mm a')}</span>
+        <p className="font-medium truncate text-sm sm:text-base">{transaction.description}</p>
+        <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground flex-wrap">
+          <span className="truncate max-w-[80px] sm:max-w-none">{categoryInfo.label}</span>
+          <span className="hidden xs:inline">•</span>
+          <span className="text-[10px] sm:text-sm">{format(new Date(transaction.date), 'MMM d, h:mm a')}</span>
         </div>
         {(transaction.creditFrom || transaction.debitTo) && (
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1 truncate">
             {isIncome ? `From: ${transaction.creditFrom}` : `To: ${transaction.debitTo}`}
           </p>
         )}
       </div>
 
-      <div className="text-right">
+      <div className="text-right shrink-0">
         <p className={cn(
-          'font-semibold text-lg',
+          'font-semibold text-base sm:text-lg',
           isIncome ? 'text-income' : 'text-expense'
         )}>
           {isIncome ? '+' : '-'}{formatAmount(transaction.amount)}
         </p>
         {transaction.isRecurring && (
-          <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded-full">
+          <span className="text-[10px] sm:text-xs bg-primary/20 text-primary px-1.5 sm:px-2 py-0.5 rounded-full">
             Recurring
           </span>
         )}
