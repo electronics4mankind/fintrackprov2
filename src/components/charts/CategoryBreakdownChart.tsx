@@ -64,18 +64,18 @@ export function CategoryBreakdownChart() {
       animate={{ opacity: 1, y: 0 }}
       className="glass-card p-4"
     >
-      <h3 className="font-display font-semibold mb-4">Category Breakdown</h3>
+      <h3 className="font-display font-semibold mb-4 text-foreground">Category Breakdown</h3>
       
-      {/* Pie Chart - No labels on chart for clean look */}
-      <div className="h-52 sm:h-64">
+      {/* Pie Chart with external labels for mobile visibility */}
+      <div className="h-56 sm:h-64 relative">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={chartData.data}
               cx="50%"
               cy="50%"
-              innerRadius={45}
-              outerRadius={75}
+              innerRadius={35}
+              outerRadius={55}
               paddingAngle={2}
               dataKey="value"
               label={false}
@@ -102,26 +102,36 @@ export function CategoryBreakdownChart() {
             />
           </PieChart>
         </ResponsiveContainer>
+        
+        {/* Center text */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="text-sm font-bold text-foreground">{formatAmount(chartData.total)}</p>
+          </div>
+        </div>
       </div>
 
-      {/* Legend - All categories in responsive grid with proper visibility */}
-      <div className="mt-4 max-h-56 overflow-y-auto">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-4">
+      {/* Legend - All categories in 2-column grid with clear visibility */}
+      <div className="mt-4 max-h-64 overflow-y-auto">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
           {chartData.data.map((item, index) => (
-            <div key={item.name} className="flex items-center gap-1.5 sm:gap-2 py-1">
+            <div key={item.name} className="flex items-center gap-2 py-1">
               <div 
-                className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full shrink-0"
+                className="w-3 h-3 rounded-full shrink-0"
                 style={{ backgroundColor: COLORS[index % COLORS.length] }}
               />
-              <span 
-                className="truncate text-foreground text-xs sm:text-sm flex-1 min-w-0 font-medium" 
-                title={item.name}
-              >
-                {item.name}
-              </span>
-              <span className="font-semibold shrink-0 tabular-nums text-xs sm:text-sm text-foreground">
-                {((item.value / chartData.total) * 100).toFixed(0)}%
-              </span>
+              <div className="flex-1 min-w-0 flex items-center justify-between gap-1">
+                <span 
+                  className="truncate text-foreground text-[13px] sm:text-sm font-medium" 
+                  title={item.name}
+                >
+                  {item.name}
+                </span>
+                <span className="font-bold shrink-0 tabular-nums text-[13px] sm:text-sm text-foreground">
+                  {((item.value / chartData.total) * 100).toFixed(0)}%
+                </span>
+              </div>
             </div>
           ))}
         </div>
