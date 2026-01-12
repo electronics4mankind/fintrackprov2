@@ -53,6 +53,8 @@ export type Database = {
           currency_code: string | null
           email: string | null
           email_budget_alerts: boolean | null
+          email_monthly_report: boolean | null
+          email_recurring_reminder: boolean | null
           email_weekly_summary: boolean | null
           id: string
           name: string | null
@@ -65,6 +67,8 @@ export type Database = {
           currency_code?: string | null
           email?: string | null
           email_budget_alerts?: boolean | null
+          email_monthly_report?: boolean | null
+          email_recurring_reminder?: boolean | null
           email_weekly_summary?: boolean | null
           id?: string
           name?: string | null
@@ -77,6 +81,8 @@ export type Database = {
           currency_code?: string | null
           email?: string | null
           email_budget_alerts?: boolean | null
+          email_monthly_report?: boolean | null
+          email_recurring_reminder?: boolean | null
           email_weekly_summary?: boolean | null
           id?: string
           name?: string | null
