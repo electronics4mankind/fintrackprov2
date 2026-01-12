@@ -1,18 +1,23 @@
 import { useState, useEffect } from 'react';
-import { Mail, MailCheck, Loader2, Send } from 'lucide-react';
+import { Mail, MailCheck, Loader2, Send, Calendar, FileText } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
+import { format, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { CATEGORY_INFO } from '@/types';
 
 export function EmailNotificationSettings() {
-  const { user, budgets, transactions, formatAmount, currency } = useApp();
+  const { user, budgets, transactions, formatAmount, currency, insights } = useApp();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sendingTest, setSendingTest] = useState(false);
+  const [sendingMonthlyReport, setSendingMonthlyReport] = useState(false);
   const [emailWeeklySummary, setEmailWeeklySummary] = useState(false);
   const [emailBudgetAlerts, setEmailBudgetAlerts] = useState(false);
+  const [emailMonthlyReport, setEmailMonthlyReport] = useState(false);
+  const [emailRecurringReminder, setEmailRecurringReminder] = useState(false);
   const [profileData, setProfileData] = useState<{ name: string; email: string } | null>(null);
 
   useEffect(() => {
@@ -25,7 +30,7 @@ export function EmailNotificationSettings() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('email_weekly_summary, email_budget_alerts, name, email')
+        .select('email_weekly_summary, email_budget_alerts, email_monthly_report, email_recurring_reminder, name, email')
         .eq('user_id', user?.id)
         .single();
 
@@ -33,6 +38,8 @@ export function EmailNotificationSettings() {
 
       setEmailWeeklySummary(data?.email_weekly_summary ?? false);
       setEmailBudgetAlerts(data?.email_budget_alerts ?? false);
+      setEmailMonthlyReport(data?.email_monthly_report ?? false);
+      setEmailRecurringReminder(data?.email_recurring_reminder ?? false);
       setProfileData({ name: data?.name || '', email: data?.email || '' });
     } catch (error) {
       console.error('Error fetching email preferences:', error);
@@ -41,7 +48,10 @@ export function EmailNotificationSettings() {
     }
   };
 
-  const updateEmailPreference = async (field: 'email_weekly_summary' | 'email_budget_alerts', value: boolean) => {
+  const updateEmailPreference = async (
+    field: 'email_weekly_summary' | 'email_budget_alerts' | 'email_monthly_report' | 'email_recurring_reminder', 
+    value: boolean
+  ) => {
     if (!user) return;
     
     setSaving(true);
@@ -53,17 +63,23 @@ export function EmailNotificationSettings() {
 
       if (error) throw error;
 
-      if (field === 'email_weekly_summary') {
-        setEmailWeeklySummary(value);
-      } else {
-        setEmailBudgetAlerts(value);
-      }
+      if (field === 'email_weekly_summary') setEmailWeeklySummary(value);
+      else if (field === 'email_budget_alerts') setEmailBudgetAlerts(value);
+      else if (field === 'email_monthly_report') setEmailMonthlyReport(value);
+      else if (field === 'email_recurring_reminder') setEmailRecurringReminder(value);
+
+      const labelMap = {
+        'email_weekly_summary': 'weekly summary',
+        'email_budget_alerts': 'budget alert',
+        'email_monthly_report': 'monthly report',
+        'email_recurring_reminder': 'payment reminder',
+      };
 
       toast({
         title: value ? 'Email notifications enabled' : 'Email notifications disabled',
         description: value 
-          ? `You'll receive ${field === 'email_weekly_summary' ? 'weekly summary' : 'budget alert'} emails.`
-          : `${field === 'email_weekly_summary' ? 'Weekly summary' : 'Budget alert'} emails have been turned off.`,
+          ? `You'll receive ${labelMap[field]} emails.`
+          : `${labelMap[field].charAt(0).toUpperCase() + labelMap[field].slice(1)} emails have been turned off.`,
       });
     } catch (error) {
       console.error('Error updating email preference:', error);
@@ -89,7 +105,6 @@ export function EmailNotificationSettings() {
 
     setSendingTest(true);
     try {
-      // Calculate monthly stats
       const currentMonth = new Date().toISOString().slice(0, 7);
       const monthlyBudgets = budgets.filter(b => b.month === currentMonth);
       const totalBudget = monthlyBudgets.reduce((sum, b) => sum + b.limit, 0);
@@ -142,6 +157,98 @@ export function EmailNotificationSettings() {
     }
   };
 
+  const sendTestMonthlyReport = async () => {
+    if (!profileData?.email) {
+      toast({
+        title: 'Email required',
+        description: 'Please add an email address to your profile first.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSendingMonthlyReport(true);
+    try {
+      const now = new Date();
+      const monthStart = startOfMonth(now);
+      const monthEnd = endOfMonth(now);
+
+      const monthTransactions = transactions.filter(t => 
+        isWithinInterval(new Date(t.date), { start: monthStart, end: monthEnd })
+      );
+
+      const totalIncome = monthTransactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const totalExpenses = monthTransactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const balance = totalIncome - totalExpenses;
+      const savingsRate = totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome) * 100 : 0;
+
+      // Calculate category breakdown
+      const categoryTotals: Record<string, number> = {};
+      monthTransactions
+        .filter(t => t.type === 'expense')
+        .forEach(t => {
+          const label = CATEGORY_INFO[t.category]?.label || t.category;
+          categoryTotals[label] = (categoryTotals[label] || 0) + t.amount;
+        });
+
+      const COLORS = [
+        '#10B981', '#EF4444', '#3B82F6', '#F59E0B', '#8B5CF6',
+        '#EC4899', '#14B8A6', '#F97316', '#22C55E', '#06B6D4',
+      ];
+
+      const topCategories = Object.entries(categoryTotals)
+        .map(([name, amount], index) => ({
+          name,
+          amount,
+          percentage: totalExpenses > 0 ? (amount / totalExpenses) * 100 : 0,
+          color: COLORS[index % COLORS.length],
+        }))
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 5);
+
+      const insightDescriptions = insights.slice(0, 3).map(i => i.description);
+
+      const response = await supabase.functions.invoke('send-monthly-report', {
+        body: {
+          email: profileData.email,
+          name: profileData.name,
+          month: format(now, 'MMMM'),
+          year: format(now, 'yyyy'),
+          currency: currency.code,
+          totalIncome,
+          totalExpenses,
+          balance,
+          savingsRate,
+          transactionCount: monthTransactions.length,
+          topCategories,
+          insights: insightDescriptions,
+        },
+      });
+
+      if (response.error) throw response.error;
+
+      toast({
+        title: '📊 Monthly report sent!',
+        description: `Report sent to ${profileData.email}`,
+      });
+    } catch (error) {
+      console.error('Error sending monthly report:', error);
+      toast({
+        title: 'Failed to send monthly report',
+        description: 'Please try again later.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSendingMonthlyReport(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-4">
@@ -176,7 +283,7 @@ export function EmailNotificationSettings() {
         />
       </div>
 
-      {/* Test Button */}
+      {/* Test Weekly Summary Button */}
       <Button
         variant="outline"
         size="sm"
@@ -192,8 +299,72 @@ export function EmailNotificationSettings() {
         Send Test Weekly Summary
       </Button>
 
+      {/* Monthly Report */}
+      <div className="flex items-center justify-between pt-2">
+        <div className="flex items-center gap-3">
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${emailMonthlyReport ? 'bg-primary/20' : 'bg-muted'}`}>
+            {emailMonthlyReport ? (
+              <FileText className="w-5 h-5 text-primary" />
+            ) : (
+              <FileText className="w-5 h-5 text-muted-foreground" />
+            )}
+          </div>
+          <div>
+            <p className="font-medium">Monthly Financial Report</p>
+            <p className="text-sm text-muted-foreground">
+              Detailed report with charts at month end
+            </p>
+          </div>
+        </div>
+        <Switch
+          checked={emailMonthlyReport}
+          onCheckedChange={(value) => updateEmailPreference('email_monthly_report', value)}
+          disabled={saving}
+        />
+      </div>
+
+      {/* Test Monthly Report Button */}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={sendTestMonthlyReport}
+        disabled={sendingMonthlyReport || !profileData?.email}
+        className="w-full"
+      >
+        {sendingMonthlyReport ? (
+          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+        ) : (
+          <FileText className="w-4 h-4 mr-2" />
+        )}
+        Send Test Monthly Report
+      </Button>
+
+      {/* Recurring Payment Reminders */}
+      <div className="flex items-center justify-between pt-2">
+        <div className="flex items-center gap-3">
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${emailRecurringReminder ? 'bg-warning/20' : 'bg-muted'}`}>
+            {emailRecurringReminder ? (
+              <Calendar className="w-5 h-5 text-warning" />
+            ) : (
+              <Calendar className="w-5 h-5 text-muted-foreground" />
+            )}
+          </div>
+          <div>
+            <p className="font-medium">Payment Reminders</p>
+            <p className="text-sm text-muted-foreground">
+              Get notified 3 days before bills are due
+            </p>
+          </div>
+        </div>
+        <Switch
+          checked={emailRecurringReminder}
+          onCheckedChange={(value) => updateEmailPreference('email_recurring_reminder', value)}
+          disabled={saving}
+        />
+      </div>
+
       {/* Budget Alerts */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between pt-2">
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${emailBudgetAlerts ? 'bg-primary/20' : 'bg-muted'}`}>
             {emailBudgetAlerts ? (
