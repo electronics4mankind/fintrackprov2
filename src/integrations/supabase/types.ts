@@ -134,6 +134,36 @@ export type Database = {
         }
         Relationships: []
       }
+      spending_goals: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          month: string
+          target_amount: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          month: string
+          target_amount: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          month?: string
+          target_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           amount: number
