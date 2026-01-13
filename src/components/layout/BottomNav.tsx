@@ -18,7 +18,8 @@ import {
   MessageSquare,
   Target,
   CalendarClock,
-  Bell
+  Bell,
+  TrendingDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
@@ -53,6 +54,7 @@ const menuSections = [
       { icon: User, label: 'Profile', path: '/profile', description: 'Your personal info' },
       { icon: Bell, label: 'Notifications', path: '/notifications', description: 'Budget alerts history' },
       { icon: Target, label: 'Savings Goals', path: '/savings-goals', description: 'Track your targets' },
+      { icon: TrendingDown, label: 'Spending Goals', path: '/spending-goals', description: 'Set category limits' },
       { icon: CalendarClock, label: 'Upcoming', path: '/upcoming', description: 'Plan payments & income' },
       { icon: Sparkles, label: 'AI Insights', path: '/insights', description: 'Smart analysis' },
       { icon: RefreshCw, label: 'Recurring', path: '/recurring', description: 'Auto transactions' },

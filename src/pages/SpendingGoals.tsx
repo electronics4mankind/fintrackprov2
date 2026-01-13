@@ -43,13 +43,13 @@ export default function SpendingGoals() {
     queryFn: async () => {
       if (!user?.id) return [];
       const { data, error } = await supabase
-        .from('spending_goals')
+        .from('spending_goals' as any)
         .select('*')
         .eq('user_id', user.id)
         .eq('month', currentMonth);
       
       if (error) throw error;
-      return data as SpendingGoal[];
+      return (data as unknown as SpendingGoal[]) || [];
     },
     enabled: !!user?.id,
   });
@@ -58,7 +58,7 @@ export default function SpendingGoals() {
   const addGoalMutation = useMutation({
     mutationFn: async (goalData: { category: string; target_amount: number; month: string }) => {
       const { data, error } = await supabase
-        .from('spending_goals')
+        .from('spending_goals' as any)
         .insert({
           user_id: user?.id,
           ...goalData,
@@ -90,7 +90,7 @@ export default function SpendingGoals() {
   const updateGoalMutation = useMutation({
     mutationFn: async ({ id, target_amount }: { id: string; target_amount: number }) => {
       const { error } = await supabase
-        .from('spending_goals')
+        .from('spending_goals' as any)
         .update({ target_amount })
         .eq('id', id);
       
@@ -111,7 +111,7 @@ export default function SpendingGoals() {
   const deleteGoalMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('spending_goals')
+        .from('spending_goals' as any)
         .delete()
         .eq('id', id);
       

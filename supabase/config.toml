@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.send-recurring-reminder]
 verify_jwt = false
+
+[functions.send-monthly-report-cron]
+verify_jwt = false
