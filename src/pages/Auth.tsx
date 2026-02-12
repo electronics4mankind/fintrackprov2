@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -337,6 +337,14 @@ export default function Auth() {
                       required
                     />
                   </div>
+                </div>
+              )}
+
+              {mode === 'login' && (
+                <div className="flex justify-end">
+                  <Link to="/forgot-password" className="text-sm text-primary hover:underline">
+                    Forgot password?
+                  </Link>
                 </div>
               )}
 
