@@ -108,7 +108,7 @@ export default function ForgotPassword() {
             <>
               <h2 className="text-xl font-semibold mb-2">Forgot your password?</h2>
               <p className="text-muted-foreground text-sm mb-6">
-                Enter your email and we'll send you a link to reset your password.
+                Enter your registered email and we'll send you a link to reset your password. Note: You must use an email address that is already registered with FinTrack.
               </p>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
