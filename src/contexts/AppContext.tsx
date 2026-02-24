@@ -105,14 +105,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadUserProfile = async (userId: string) => {
     const { data } = await supabase
       .from('profiles')
-      .select('currency_code')
+      .select('currency_code, name')
       .eq('user_id', userId)
       .maybeSingle();
     
-    if (data?.currency_code) {
-      const userCurrency = CURRENCIES.find(c => c.code === data.currency_code);
-      if (userCurrency) {
-        setCurrencyState(userCurrency);
+    if (data) {
+      if (data.currency_code) {
+        const userCurrency = CURRENCIES.find(c => c.code === data.currency_code);
+        if (userCurrency) {
+          setCurrencyState(userCurrency);
+        }
+      }
+      // Update user name from profile (preserves original case)
+      if (data.name) {
+        setUser(prev => prev ? { ...prev, name: data.name! } : prev);
       }
     }
   };
