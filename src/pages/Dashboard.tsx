@@ -30,6 +30,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
+  const displayName = user?.name?.trim() || 'User';
   
   // Initialize hooks for budget alerts, recurring transactions, and email reminders
   useBudgetAlerts();
@@ -93,8 +94,7 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-muted-foreground">Welcome back,</p>
-            <h1 className="text-2xl font-display font-bold">{user?.name || 'User'}</h1>
+            <h1 className="text-2xl font-display font-bold">Welcome Back, {displayName}</h1>
           </div>
         </div>
 
