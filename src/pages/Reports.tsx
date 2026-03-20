@@ -12,6 +12,7 @@ import {
   SortDesc,
   FileJson,
   FileSpreadsheet,
+  FileText,
   Wallet
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,7 @@ import { TransactionType, Category, CATEGORY_INFO, DateRange, Transaction } from
 import { format, isWithinInterval, startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
 import { toast } from '@/hooks/use-toast';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { buildComprehensiveReportPdf } from '@/lib/reportPdfExport';
 
 type SortField = 'date' | 'amount' | 'category';
 type SortOrder = 'asc' | 'desc';
@@ -279,8 +281,44 @@ export default function Reports() {
     downloadFile(json, `transactions_${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
   };
 
+  const exportToPDF = () => {
+    const blob = buildComprehensiveReportPdf({
+      user: {
+        name: user?.name,
+        email: user?.email,
+      },
+      currency: {
+        code: currency.code,
+        symbol: currency.symbol,
+      },
+      dateRange,
+      summary: {
+        income: stats.income,
+        expenses: stats.expenses,
+        balance: stats.balance,
+      },
+      transactions: filteredTransactions,
+      formatAmount,
+    });
+
+    downloadBlob(blob, `transactions_comprehensive_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+  };
+
   const downloadFile = (content: string, filename: string, type: string) => {
     const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({
+      title: 'Export successful',
+      description: `Your data has been exported as ${filename}`,
+    });
+  };
+
+  const downloadBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -332,6 +370,10 @@ export default function Reports() {
                 <DropdownMenuItem onClick={exportToJSON}>
                   <FileJson className="w-4 h-4 mr-2" />
                   Export JSON
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={exportToPDF}>
+                  <FileText className="w-4 h-4 mr-2" />
+                  Export PDF (Comprehensive)
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
