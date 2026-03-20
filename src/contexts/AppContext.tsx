@@ -9,8 +9,8 @@ interface AppContextType {
   setUser: (user: User | null) => void;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (name: string, email: string, password: string, phone?: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; message?: string }>;
+  signup: (name: string, email: string, password: string, phone?: string) => Promise<{ success: boolean; error?: string; message?: string }>;
   logout: () => Promise<void>;
   transactions: Transaction[];
   addTransaction: (transaction: Omit<Transaction, 'id'>) => Promise<void>;
@@ -57,18 +57,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState<Currency>(CURRENCIES.find(c => c.code === 'INR') || CURRENCIES[0]);
   const [insights] = useState<AIInsight[]>(sampleInsights);
 
+  const buildUserFromSession = (authUser: Session['user']): User => ({
+    id: authUser.id,
+    name: authUser.user_metadata?.name?.trim() || authUser.email?.split('@')[0] || 'User',
+    email: authUser.email || '',
+    currency,
+    createdAt: new Date(authUser.created_at),
+  });
+
   // Initialize auth state
   useEffect(() => {
-    supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session?.user) {
-        setUser({
-          id: session.user.id,
-          name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'User',
-          email: session.user.email || '',
-          currency: currency,
-          createdAt: new Date(session.user.created_at),
-        });
+        setUser(buildUserFromSession(session.user));
+        setTimeout(() => loadUserProfile(session.user.id), 0);
       } else {
         setUser(null);
       }
@@ -77,18 +80,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session?.user) {
-        setUser({
-          id: session.user.id,
-          name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'User',
-          email: session.user.email || '',
-          currency: currency,
-          createdAt: new Date(session.user.created_at),
-        });
-        // Load user's currency preference
+        setUser(buildUserFromSession(session.user));
         setTimeout(() => loadUserProfile(session.user.id), 0);
       }
       setIsLoading(false);
     });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Load transactions when user changes
@@ -168,43 +168,80 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string; message?: string }> => {
+    const normalizedEmail = email.trim().toLowerCase();
+
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: normalizedEmail,
       password,
     });
     
     if (error) {
+      if (error.message.toLowerCase().includes('invalid login credentials')) {
+        return { success: false, error: 'Invalid email or password. Please check your credentials and try again.' };
+      }
+      if (error.message.toLowerCase().includes('email not confirmed')) {
+        return { success: false, error: 'Please verify your email address before logging in.' };
+      }
       return { success: false, error: error.message };
     }
-    return { success: true };
+    return { success: true, message: 'You have successfully logged in.' };
   };
 
-  const signup = async (name: string, email: string, password: string, phone?: string): Promise<{ success: boolean; error?: string }> => {
+  const signup = async (name: string, email: string, password: string, phone?: string): Promise<{ success: boolean; error?: string; message?: string }> => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const trimmedName = name.trim();
+    const trimmedPhone = phone?.trim();
     const redirectUrl = `${window.location.origin}/`;
     
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: normalizedEmail,
       password,
       options: {
         emailRedirectTo: redirectUrl,
-        data: { name, phone_number: phone }
+        data: { name: trimmedName, phone_number: trimmedPhone }
       }
     });
     
     if (error) {
+      if (error.message.toLowerCase().includes('already registered')) {
+        return { success: false, error: 'This email is already registered. Please log in or use Forgot Password.' };
+      }
       return { success: false, error: error.message };
     }
 
-    // Update profile with phone number if provided
-    if (data.user && phone) {
-      await supabase
+    if (data.user) {
+      const { data: existingProfile } = await supabase
         .from('profiles')
-        .update({ phone_number: phone })
-        .eq('user_id', data.user.id);
+        .select('id')
+        .eq('user_id', data.user.id)
+        .maybeSingle();
+
+      if (existingProfile) {
+        await supabase
+          .from('profiles')
+          .update({ name: trimmedName, phone_number: trimmedPhone, email: normalizedEmail })
+          .eq('user_id', data.user.id);
+      } else {
+        await supabase
+          .from('profiles')
+          .insert({
+            user_id: data.user.id,
+            name: trimmedName,
+            email: normalizedEmail,
+            phone_number: trimmedPhone,
+          });
+      }
     }
 
-    return { success: true };
+    if (!data.session) {
+      return {
+        success: true,
+        message: 'Account created. Please verify your email, then log in.',
+      };
+    }
+
+    return { success: true, message: 'Your account has been created successfully.' };
   };
 
   const logout = async () => {
