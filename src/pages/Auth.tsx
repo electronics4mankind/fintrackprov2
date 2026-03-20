@@ -70,6 +70,7 @@ export default function Auth() {
         setIsSubmitting(false);
         return;
       }
+      const normalizedEmail = emailResult.data;
 
       if (mode === 'signup') {
         // Validate password with strong requirements for signup
@@ -118,11 +119,11 @@ export default function Auth() {
           return;
         }
 
-        const result = await signup(formData.name.trim(), formData.email.trim(), formData.password, formData.phone.trim());
+        const result = await signup(formData.name.trim(), normalizedEmail, formData.password, formData.phone.trim());
         if (result.success) {
           toast({
             title: 'Welcome to FinTrack!',
-            description: 'Your account has been created successfully.',
+            description: result.message || 'Your account has been created successfully.',
           });
           navigate('/dashboard');
         } else {
@@ -144,11 +145,11 @@ export default function Auth() {
           return;
         }
         
-        const result = await login(formData.email.trim(), formData.password);
+        const result = await login(normalizedEmail, formData.password);
         if (result.success) {
           toast({
             title: 'Welcome back!',
-            description: 'You have successfully logged in.',
+            description: result.message || 'You have successfully logged in.',
           });
           navigate('/dashboard');
         } else {
