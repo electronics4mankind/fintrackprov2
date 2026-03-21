@@ -101,7 +101,8 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-display font-bold">Welcome Back, {displayName}</h1>
+            <h1 className="text-2xl font-display font-bold">{greeting}</h1>
+            <p className="text-lg font-semibold text-muted-foreground">{displayName}</p>
           </div>
         </div>
 
