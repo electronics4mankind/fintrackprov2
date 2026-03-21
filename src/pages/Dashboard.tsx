@@ -31,6 +31,13 @@ export default function Dashboard() {
   const [showModal, setShowModal] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
   const displayName = user?.name?.trim() || 'User';
+
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning!';
+    if (hour < 17) return 'Good Afternoon!';
+    return 'Good Evening!';
+  }, []);
   
   // Initialize hooks for budget alerts, recurring transactions, and email reminders
   useBudgetAlerts();
@@ -94,7 +101,8 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-display font-bold">Welcome Back, {displayName}</h1>
+            <h1 className="text-2xl font-display font-bold">{greeting}</h1>
+            <p className="text-lg font-semibold text-muted-foreground">{displayName}</p>
           </div>
         </div>
 
