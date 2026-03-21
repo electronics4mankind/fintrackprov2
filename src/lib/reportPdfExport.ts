@@ -74,7 +74,7 @@ export function buildComprehensiveReportPdf({
 
   const categoryTotals = sortedTransactions.reduce<Record<string, { income: number; expense: number }>>(
     (acc, transaction) => {
-      const categoryName = CATEGORY_INFO[transaction.category].label;
+      const categoryName = (CATEGORY_INFO[transaction.category] || CATEGORY_INFO.other).label;
       if (!acc[categoryName]) {
         acc[categoryName] = { income: 0, expense: 0 };
       }
@@ -113,7 +113,7 @@ export function buildComprehensiveReportPdf({
     return [
       format(new Date(transaction.date), 'yyyy-MM-dd HH:mm'),
       transaction.type,
-      CATEGORY_INFO[transaction.category].label,
+      (CATEGORY_INFO[transaction.category] || CATEGORY_INFO.other).label,
       transaction.description,
       credit > 0 ? credit.toFixed(2) : '-',
       debit > 0 ? debit.toFixed(2) : '-',

@@ -22,7 +22,7 @@ export function TransactionCard({
   onClick 
 }: TransactionCardProps) {
   const { formatAmount } = useApp();
-  const categoryInfo = CATEGORY_INFO[transaction.category];
+  const categoryInfo = CATEGORY_INFO[transaction.category] || CATEGORY_INFO.other;
   const isIncome = transaction.type === 'income';
 
   return (
