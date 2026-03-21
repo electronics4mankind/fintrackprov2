@@ -39,7 +39,7 @@ export function CategoryBreakdownChart() {
     // Group by category
     const categoryTotals: Record<string, number> = {};
     monthExpenses.forEach(t => {
-      const label = CATEGORY_INFO[t.category].label;
+      const label = (CATEGORY_INFO[t.category] || CATEGORY_INFO.other).label;
       categoryTotals[label] = (categoryTotals[label] || 0) + t.amount;
     });
 
