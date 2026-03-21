@@ -74,7 +74,7 @@ export function buildComprehensiveReportPdf({
 
   const categoryTotals = sortedTransactions.reduce<Record<string, { income: number; expense: number }>>(
     (acc, transaction) => {
-      const categoryName = CATEGORY_INFO[transaction.category].label;
+      const categoryName = (CATEGORY_INFO[transaction.category] || CATEGORY_INFO.other).label;
       if (!acc[categoryName]) {
         acc[categoryName] = { income: 0, expense: 0 };
       }
