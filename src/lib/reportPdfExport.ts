@@ -113,7 +113,7 @@ export function buildComprehensiveReportPdf({
     return [
       format(new Date(transaction.date), 'yyyy-MM-dd HH:mm'),
       transaction.type,
-      CATEGORY_INFO[transaction.category].label,
+      (CATEGORY_INFO[transaction.category] || CATEGORY_INFO.other).label,
       transaction.description,
       credit > 0 ? credit.toFixed(2) : '-',
       debit > 0 ? debit.toFixed(2) : '-',
