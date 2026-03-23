@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Download, Smartphone } from 'lucide-react';
+import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Monitor, Download, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -19,7 +19,7 @@ import { SessionManagement } from '@/components/settings/SessionManagement';
 
 export default function Settings() {
   const { user, currency, setCurrency, logout } = useApp();
-  const { theme, toggleTheme } = useTheme();
+  const { themeMode, setThemeMode } = useTheme();
   const navigate = useNavigate();
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
 
@@ -48,11 +48,10 @@ export default function Settings() {
           onClick: () => setShowCurrencyModal(true),
         },
         {
-          icon: theme === 'dark' ? Moon : Sun,
-          label: 'Dark Mode',
-          toggle: true,
-          checked: theme === 'dark',
-          onToggle: toggleTheme,
+          icon: themeMode === 'dark' ? Moon : themeMode === 'light' ? Sun : Monitor,
+          label: 'Theme',
+          value: themeMode.charAt(0).toUpperCase() + themeMode.slice(1),
+          isTheme: true,
         },
       ],
     },
@@ -69,6 +68,7 @@ export default function Settings() {
     },
   ];
 
+  const [showThemeModal, setShowThemeModal] = useState(false);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
   const [showDataExportModal, setShowDataExportModal] = useState(false);
   const [showSessionModal, setShowSessionModal] = useState(false);
@@ -119,24 +119,18 @@ export default function Settings() {
                 <div
                   key={item.label}
                   className={cn(
-                    'flex items-center justify-between p-4',
-                    item.onClick && !item.toggle && 'cursor-pointer hover:bg-muted/50'
+                    'flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50'
                   )}
-                  onClick={item.toggle ? undefined : item.onClick}
+                  onClick={'isTheme' in item && item.isTheme ? () => setShowThemeModal(true) : item.onClick}
                 >
                   <div className="flex items-center gap-3">
                     <item.icon className="w-5 h-5 text-muted-foreground" />
                     <span>{item.label}</span>
                   </div>
-                  
-                  {item.toggle ? (
-                    <Switch checked={item.checked} onCheckedChange={item.onToggle} />
-                  ) : (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      {item.value && <span className="text-sm">{item.value}</span>}
-                      <ChevronRight className="w-4 h-4" />
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    {item.value && <span className="text-sm">{item.value}</span>}
+                    <ChevronRight className="w-4 h-4" />
+                  </div>
                 </div>
               ))}
             </div>
@@ -241,6 +235,42 @@ export default function Settings() {
           FinTrack v1.0.0
         </p>
       </div>
+
+      {/* Theme Modal */}
+      <Dialog open={showThemeModal} onOpenChange={setShowThemeModal}>
+        <DialogContent className="bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="font-display">Select Theme</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            {([
+              { mode: 'light' as const, icon: Sun, label: 'Light', desc: 'Always use light theme' },
+              { mode: 'dark' as const, icon: Moon, label: 'Dark', desc: 'Always use dark theme' },
+              { mode: 'system' as const, icon: Monitor, label: 'System', desc: 'Match your device settings' },
+            ]).map((opt) => (
+              <button
+                key={opt.mode}
+                onClick={() => { setThemeMode(opt.mode); setShowThemeModal(false); }}
+                className={cn(
+                  'w-full flex items-center justify-between p-3 rounded-xl transition-colors',
+                  themeMode === opt.mode
+                    ? 'bg-primary/20 border border-primary/30'
+                    : 'hover:bg-muted'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <opt.icon className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-medium">{opt.label}</p>
+                    <p className="text-sm text-muted-foreground">{opt.desc}</p>
+                  </div>
+                </div>
+                {themeMode === opt.mode && <Check className="w-5 h-5 text-primary" />}
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Currency Modal */}
       <Dialog open={showCurrencyModal} onOpenChange={setShowCurrencyModal}>
