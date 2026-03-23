@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Download, Smartphone } from 'lucide-react';
+import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Monitor, Download, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
