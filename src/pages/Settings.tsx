@@ -19,7 +19,7 @@ import { SessionManagement } from '@/components/settings/SessionManagement';
 
 export default function Settings() {
   const { user, currency, setCurrency, logout } = useApp();
-  const { theme, toggleTheme } = useTheme();
+  const { themeMode, setThemeMode } = useTheme();
   const navigate = useNavigate();
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
 
