@@ -236,6 +236,42 @@ export default function Settings() {
         </p>
       </div>
 
+      {/* Theme Modal */}
+      <Dialog open={showThemeModal} onOpenChange={setShowThemeModal}>
+        <DialogContent className="bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="font-display">Select Theme</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            {([
+              { mode: 'light' as const, icon: Sun, label: 'Light', desc: 'Always use light theme' },
+              { mode: 'dark' as const, icon: Moon, label: 'Dark', desc: 'Always use dark theme' },
+              { mode: 'system' as const, icon: Monitor, label: 'System', desc: 'Match your device settings' },
+            ]).map((opt) => (
+              <button
+                key={opt.mode}
+                onClick={() => { setThemeMode(opt.mode); setShowThemeModal(false); }}
+                className={cn(
+                  'w-full flex items-center justify-between p-3 rounded-xl transition-colors',
+                  themeMode === opt.mode
+                    ? 'bg-primary/20 border border-primary/30'
+                    : 'hover:bg-muted'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <opt.icon className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-medium">{opt.label}</p>
+                    <p className="text-sm text-muted-foreground">{opt.desc}</p>
+                  </div>
+                </div>
+                {themeMode === opt.mode && <Check className="w-5 h-5 text-primary" />}
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Currency Modal */}
       <Dialog open={showCurrencyModal} onOpenChange={setShowCurrencyModal}>
         <DialogContent className="bg-card border-border max-h-[80vh] overflow-y-auto">
