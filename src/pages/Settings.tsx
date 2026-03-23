@@ -68,6 +68,7 @@ export default function Settings() {
     },
   ];
 
+  const [showThemeModal, setShowThemeModal] = useState(false);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
   const [showDataExportModal, setShowDataExportModal] = useState(false);
   const [showSessionModal, setShowSessionModal] = useState(false);
