@@ -119,24 +119,18 @@ export default function Settings() {
                 <div
                   key={item.label}
                   className={cn(
-                    'flex items-center justify-between p-4',
-                    item.onClick && !item.toggle && 'cursor-pointer hover:bg-muted/50'
+                    'flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50'
                   )}
-                  onClick={item.toggle ? undefined : item.onClick}
+                  onClick={'isTheme' in item && item.isTheme ? () => setShowThemeModal(true) : item.onClick}
                 >
                   <div className="flex items-center gap-3">
                     <item.icon className="w-5 h-5 text-muted-foreground" />
                     <span>{item.label}</span>
                   </div>
-                  
-                  {item.toggle ? (
-                    <Switch checked={item.checked} onCheckedChange={item.onToggle} />
-                  ) : (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      {item.value && <span className="text-sm">{item.value}</span>}
-                      <ChevronRight className="w-4 h-4" />
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    {item.value && <span className="text-sm">{item.value}</span>}
+                    <ChevronRight className="w-4 h-4" />
+                  </div>
                 </div>
               ))}
             </div>
