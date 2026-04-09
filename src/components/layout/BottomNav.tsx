@@ -125,10 +125,21 @@ export function BottomNav() {
     }
   };
 
+  const handleCopyForInstagram = async () => {
+    try {
+      await navigator.clipboard.writeText(shareText + ' ' + shareUrl);
+      toast({ title: 'Copied for Instagram!', description: 'Paste it in Instagram DMs or Stories.' });
+      setShowShareSheet(false);
+    } catch {
+      toast({ title: 'Copy failed', description: 'Please copy manually.', variant: 'destructive' });
+    }
+  };
+
   const shareOptions = [
     { label: 'WhatsApp', icon: '💬', url: `https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}` },
     { label: 'Telegram', icon: '✈️', url: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}` },
     { label: 'Facebook', icon: '📘', url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}` },
+    { label: 'Instagram', icon: '📸', url: '', action: handleCopyForInstagram },
     { label: 'Email', icon: '📧', url: `mailto:?subject=${encodeURIComponent('Check out FinTrack!')}&body=${encodeURIComponent(shareText + '\n' + shareUrl)}` },
     { label: 'SMS', icon: '💬', url: `sms:?body=${encodeURIComponent(shareText + ' ' + shareUrl)}` },
     { label: 'X (Twitter)', icon: '🐦', url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}` },
@@ -263,17 +274,28 @@ export function BottomNav() {
           </SheetHeader>
           <div className="grid grid-cols-4 gap-4 pb-4">
             {shareOptions.map((opt) => (
-              <a
-                key={opt.label}
-                href={opt.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setShowShareSheet(false)}
-                className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
-              >
-                <span className="text-2xl">{opt.icon}</span>
-                <span className="text-xs font-medium text-center">{opt.label}</span>
-              </a>
+              opt.action ? (
+                <button
+                  key={opt.label}
+                  onClick={opt.action}
+                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+                >
+                  <span className="text-2xl">{opt.icon}</span>
+                  <span className="text-xs font-medium text-center">{opt.label}</span>
+                </button>
+              ) : (
+                <a
+                  key={opt.label}
+                  href={opt.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShowShareSheet(false)}
+                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+                >
+                  <span className="text-2xl">{opt.icon}</span>
+                  <span className="text-xs font-medium text-center">{opt.label}</span>
+                </a>
+              )
             ))}
             <button
               onClick={handleCopyLink}
