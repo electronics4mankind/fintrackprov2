@@ -274,17 +274,28 @@ export function BottomNav() {
           </SheetHeader>
           <div className="grid grid-cols-4 gap-4 pb-4">
             {shareOptions.map((opt) => (
-              <a
-                key={opt.label}
-                href={opt.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setShowShareSheet(false)}
-                className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
-              >
-                <span className="text-2xl">{opt.icon}</span>
-                <span className="text-xs font-medium text-center">{opt.label}</span>
-              </a>
+              opt.action ? (
+                <button
+                  key={opt.label}
+                  onClick={opt.action}
+                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+                >
+                  <span className="text-2xl">{opt.icon}</span>
+                  <span className="text-xs font-medium text-center">{opt.label}</span>
+                </button>
+              ) : (
+                <a
+                  key={opt.label}
+                  href={opt.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShowShareSheet(false)}
+                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+                >
+                  <span className="text-2xl">{opt.icon}</span>
+                  <span className="text-xs font-medium text-center">{opt.label}</span>
+                </a>
+              )
             ))}
             <button
               onClick={handleCopyLink}
