@@ -253,6 +253,38 @@ export function BottomNav() {
           </ScrollArea>
         </SheetContent>
       </Sheet>
+
+      {/* Share Options Sheet */}
+      <Sheet open={showShareSheet} onOpenChange={setShowShareSheet}>
+        <SheetContent side="bottom" className="bg-card border-border rounded-t-3xl max-h-[60vh]">
+          <SheetHeader className="pb-4">
+            <div className="w-12 h-1.5 bg-muted rounded-full mx-auto mb-4" />
+            <SheetTitle className="font-display text-xl text-left">Share FinTrack</SheetTitle>
+          </SheetHeader>
+          <div className="grid grid-cols-4 gap-4 pb-4">
+            {shareOptions.map((opt) => (
+              <a
+                key={opt.label}
+                href={opt.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setShowShareSheet(false)}
+                className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+              >
+                <span className="text-2xl">{opt.icon}</span>
+                <span className="text-xs font-medium text-center">{opt.label}</span>
+              </a>
+            ))}
+            <button
+              onClick={handleCopyLink}
+              className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+            >
+              <span className="text-2xl">🔗</span>
+              <span className="text-xs font-medium">Copy Link</span>
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }
