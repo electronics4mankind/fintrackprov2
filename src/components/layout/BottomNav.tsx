@@ -99,25 +99,49 @@ export function BottomNav() {
     navigate('/auth');
   };
 
+  const [showShareSheet, setShowShareSheet] = useState(false);
+
+  const shareUrl = window.location.origin;
+  const shareText = 'Check out FinTrack - Your personal finance companion for smarter money management!';
+
   const handleShare = async () => {
     const shareData = {
       title: 'FinTrack',
-      text: 'Check out FinTrack - Your personal finance companion for smarter money management!',
-      url: window.location.origin,
+      text: shareText,
+      url: shareUrl,
     };
 
     try {
       if (navigator.share) {
         await navigator.share(shareData);
       } else {
-        await navigator.clipboard.writeText(window.location.origin);
-        toast({
-          title: 'Link copied!',
-          description: 'Share link has been copied to clipboard.',
-        });
+        setShowShareSheet(true);
       }
     } catch (err) {
-      console.error('Share failed:', err);
+      if ((err as Error).name !== 'AbortError') {
+        console.error('Share failed:', err);
+        setShowShareSheet(true);
+      }
+    }
+  };
+
+  const shareOptions = [
+    { label: 'WhatsApp', icon: '💬', url: `https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}` },
+    { label: 'Telegram', icon: '✈️', url: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}` },
+    { label: 'Facebook', icon: '📘', url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}` },
+    { label: 'Email', icon: '📧', url: `mailto:?subject=${encodeURIComponent('Check out FinTrack!')}&body=${encodeURIComponent(shareText + '\n' + shareUrl)}` },
+    { label: 'SMS', icon: '💬', url: `sms:?body=${encodeURIComponent(shareText + ' ' + shareUrl)}` },
+    { label: 'X (Twitter)', icon: '🐦', url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}` },
+    { label: 'LinkedIn', icon: '💼', url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}` },
+  ];
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast({ title: 'Link copied!', description: 'Share link has been copied to clipboard.' });
+      setShowShareSheet(false);
+    } catch {
+      toast({ title: 'Copy failed', description: 'Please copy the link manually.', variant: 'destructive' });
     }
   };
 
