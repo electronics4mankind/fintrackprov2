@@ -163,6 +163,18 @@ export default function Auth() {
         
         const result = await login(normalizedEmail, formData.password);
         if (result.success) {
+          try {
+            if (rememberMe) {
+              localStorage.setItem(
+                'fintrack_remember',
+                JSON.stringify({ email: normalizedEmail, password: formData.password })
+              );
+            } else {
+              localStorage.removeItem('fintrack_remember');
+            }
+          } catch {
+            // ignore storage errors
+          }
           toast({
             title: 'Welcome back!',
             description: result.message || 'You have successfully logged in.',
