@@ -5,6 +5,7 @@ import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone, Shield } from
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
@@ -26,6 +27,7 @@ export default function Auth() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -40,6 +42,20 @@ export default function Auth() {
       navigate('/dashboard', { replace: true });
     }
   }, [isAuthenticated, isLoading, navigate]);
+
+  // Load remembered credentials on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('fintrack_remember');
+      if (saved) {
+        const { email, password } = JSON.parse(saved);
+        setFormData((prev) => ({ ...prev, email: email || '', password: password || '' }));
+        setRememberMe(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,6 +163,18 @@ export default function Auth() {
         
         const result = await login(normalizedEmail, formData.password);
         if (result.success) {
+          try {
+            if (rememberMe) {
+              localStorage.setItem(
+                'fintrack_remember',
+                JSON.stringify({ email: normalizedEmail, password: formData.password })
+              );
+            } else {
+              localStorage.removeItem('fintrack_remember');
+            }
+          } catch {
+            // ignore storage errors
+          }
           toast({
             title: 'Welcome back!',
             description: result.message || 'You have successfully logged in.',
@@ -342,7 +370,15 @@ export default function Auth() {
               )}
 
               {mode === 'login' && (
-                <div className="flex justify-end">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="rememberMe" className="flex items-center gap-2 cursor-pointer select-none">
+                    <Checkbox
+                      id="rememberMe"
+                      checked={rememberMe}
+                      onCheckedChange={(checked) => setRememberMe(checked === true)}
+                    />
+                    <span className="text-sm text-muted-foreground">Remember me</span>
+                  </label>
                   <Link to="/forgot-password" className="text-sm text-primary hover:underline">
                     Forgot password?
                   </Link>
