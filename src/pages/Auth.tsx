@@ -370,7 +370,15 @@ export default function Auth() {
               )}
 
               {mode === 'login' && (
-                <div className="flex justify-end">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="rememberMe" className="flex items-center gap-2 cursor-pointer select-none">
+                    <Checkbox
+                      id="rememberMe"
+                      checked={rememberMe}
+                      onCheckedChange={(checked) => setRememberMe(checked === true)}
+                    />
+                    <span className="text-sm text-muted-foreground">Remember me</span>
+                  </label>
                   <Link to="/forgot-password" className="text-sm text-primary hover:underline">
                     Forgot password?
                   </Link>
