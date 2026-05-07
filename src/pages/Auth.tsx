@@ -328,13 +328,16 @@ export default function Auth() {
                     Phone Number (Optional)
                   </Label>
                   <div className="flex gap-2">
-                    <Select value={countryCode} onValueChange={setCountryCode}>
+                    <Select
+                      value={countryCode}
+                      onValueChange={(v) => setCountryCode(v)}
+                    >
                       <SelectTrigger className="w-[110px] bg-white/5 border-white/10 focus:border-primary">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="max-h-60">
                         {COUNTRY_CODES.map((c) => (
-                          <SelectItem key={c.country} value={c.code}>
+                          <SelectItem key={c.country} value={c.country}>
                             {c.flag} {c.code}
                           </SelectItem>
                         ))}
