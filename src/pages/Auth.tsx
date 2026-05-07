@@ -324,6 +324,7 @@ export default function Auth() {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="pl-10 bg-white/5 border-white/10 focus:border-primary"
+                      autoComplete="off"
                       required
                     />
                   </div>
