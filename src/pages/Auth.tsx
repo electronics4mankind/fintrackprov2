@@ -6,6 +6,34 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const COUNTRY_CODES = [
+  { country: 'United States', code: '+1', flag: '🇺🇸' },
+  { country: 'United Kingdom', code: '+44', flag: '🇬🇧' },
+  { country: 'India', code: '+91', flag: '🇮🇳' },
+  { country: 'Canada', code: '+1', flag: '🇨🇦' },
+  { country: 'Australia', code: '+61', flag: '🇦🇺' },
+  { country: 'Germany', code: '+49', flag: '🇩🇪' },
+  { country: 'France', code: '+33', flag: '🇫🇷' },
+  { country: 'Italy', code: '+39', flag: '🇮🇹' },
+  { country: 'Spain', code: '+34', flag: '🇪🇸' },
+  { country: 'Netherlands', code: '+31', flag: '🇳🇱' },
+  { country: 'Brazil', code: '+55', flag: '🇧🇷' },
+  { country: 'Mexico', code: '+52', flag: '🇲🇽' },
+  { country: 'Japan', code: '+81', flag: '🇯🇵' },
+  { country: 'China', code: '+86', flag: '🇨🇳' },
+  { country: 'South Korea', code: '+82', flag: '🇰🇷' },
+  { country: 'Singapore', code: '+65', flag: '🇸🇬' },
+  { country: 'UAE', code: '+971', flag: '🇦🇪' },
+  { country: 'Saudi Arabia', code: '+966', flag: '🇸🇦' },
+  { country: 'South Africa', code: '+27', flag: '🇿🇦' },
+  { country: 'Nigeria', code: '+234', flag: '🇳🇬' },
+  { country: 'Pakistan', code: '+92', flag: '🇵🇰' },
+  { country: 'Bangladesh', code: '+880', flag: '🇧🇩' },
+  { country: 'Indonesia', code: '+62', flag: '🇮🇩' },
+  { country: 'Russia', code: '+7', flag: '🇷🇺' },
+];
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
@@ -28,6 +56,7 @@ export default function Auth() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [countryCode, setCountryCode] = useState('United States');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -37,6 +66,14 @@ export default function Auth() {
     confirmPassword: '',
   });
 
+  // Clear all fields whenever mode switches to signup
+  useEffect(() => {
+    if (mode === 'signup') {
+      setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
+      setCountryCode('United States');
+    }
+  }, [mode]);
+
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
       navigate('/dashboard', { replace: true });
@@ -45,6 +82,7 @@ export default function Auth() {
 
   // Load remembered credentials on mount
   useEffect(() => {
+    if (mode !== 'login') return;
     try {
       const saved = localStorage.getItem('fintrack_remember');
       if (saved) {
@@ -55,7 +93,7 @@ export default function Auth() {
     } catch {
       // ignore
     }
-  }, []);
+  }, [mode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,7 +173,9 @@ export default function Auth() {
           return;
         }
 
-        const result = await signup(formData.name.trim(), normalizedEmail, formData.password, formData.phone.trim());
+        const dialCode = COUNTRY_CODES.find((c) => c.country === countryCode)?.code || '';
+        const fullPhone = formData.phone.trim() ? `${dialCode} ${formData.phone.trim()}` : '';
+        const result = await signup(formData.name.trim(), normalizedEmail, formData.password, fullPhone);
         if (result.success) {
           toast({
             title: 'Welcome to FinTrack!',
@@ -289,16 +329,34 @@ export default function Auth() {
                   <Label htmlFor="phone" className="text-sm font-medium">
                     Phone Number (Optional)
                   </Label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="+1 (555) 000-0000"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="pl-10 bg-white/5 border-white/10 focus:border-primary"
-                    />
+                  <div className="flex gap-2">
+                    <Select
+                      value={countryCode}
+                      onValueChange={(v) => setCountryCode(v)}
+                    >
+                      <SelectTrigger className="w-[110px] bg-white/5 border-white/10 focus:border-primary">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {COUNTRY_CODES.map((c) => (
+                          <SelectItem key={c.country} value={c.country}>
+                            {c.flag} {c.code}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <div className="relative flex-1">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                      <Input
+                        id="phone"
+                        type="tel"
+                        placeholder="555 000 0000"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        className="pl-10 bg-white/5 border-white/10 focus:border-primary"
+                        autoComplete="off"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
