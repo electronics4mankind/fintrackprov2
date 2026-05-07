@@ -33,7 +33,7 @@ const COUNTRY_CODES = ([
   { country: 'Bangladesh', code: '+880', flag: '🇧🇩' },
   { country: 'Indonesia', code: '+62', flag: '🇮🇩' },
   { country: 'Russia', code: '+7', flag: '🇷🇺' },
-];
+] as const).slice().sort((a, b) => a.country.localeCompare(b.country));
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
