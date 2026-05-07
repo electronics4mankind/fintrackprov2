@@ -6,6 +6,34 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const COUNTRY_CODES = [
+  { country: 'United States', code: '+1', flag: '🇺🇸' },
+  { country: 'United Kingdom', code: '+44', flag: '🇬🇧' },
+  { country: 'India', code: '+91', flag: '🇮🇳' },
+  { country: 'Canada', code: '+1', flag: '🇨🇦' },
+  { country: 'Australia', code: '+61', flag: '🇦🇺' },
+  { country: 'Germany', code: '+49', flag: '🇩🇪' },
+  { country: 'France', code: '+33', flag: '🇫🇷' },
+  { country: 'Italy', code: '+39', flag: '🇮🇹' },
+  { country: 'Spain', code: '+34', flag: '🇪🇸' },
+  { country: 'Netherlands', code: '+31', flag: '🇳🇱' },
+  { country: 'Brazil', code: '+55', flag: '🇧🇷' },
+  { country: 'Mexico', code: '+52', flag: '🇲🇽' },
+  { country: 'Japan', code: '+81', flag: '🇯🇵' },
+  { country: 'China', code: '+86', flag: '🇨🇳' },
+  { country: 'South Korea', code: '+82', flag: '🇰🇷' },
+  { country: 'Singapore', code: '+65', flag: '🇸🇬' },
+  { country: 'UAE', code: '+971', flag: '🇦🇪' },
+  { country: 'Saudi Arabia', code: '+966', flag: '🇸🇦' },
+  { country: 'South Africa', code: '+27', flag: '🇿🇦' },
+  { country: 'Nigeria', code: '+234', flag: '🇳🇬' },
+  { country: 'Pakistan', code: '+92', flag: '🇵🇰' },
+  { country: 'Bangladesh', code: '+880', flag: '🇧🇩' },
+  { country: 'Indonesia', code: '+62', flag: '🇮🇩' },
+  { country: 'Russia', code: '+7', flag: '🇷🇺' },
+];
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
