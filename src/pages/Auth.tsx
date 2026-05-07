@@ -66,11 +66,16 @@ export default function Auth() {
     confirmPassword: '',
   });
 
-  // Clear all fields whenever mode switches to signup
+  // Clear all fields whenever mode switches to signup (run synchronously before paint)
   useEffect(() => {
     if (mode === 'signup') {
       setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
       setCountryCode('United States');
+      // Defer to also clear any browser autofill that runs after mount
+      const t = setTimeout(() => {
+        setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
+      }, 50);
+      return () => clearTimeout(t);
     }
   }, [mode]);
 
@@ -303,6 +308,7 @@ export default function Auth() {
               transition={{ duration: 0.3 }}
               onSubmit={handleSubmit}
               className="space-y-5"
+              autoComplete={mode === 'signup' ? 'off' : 'on'}
             >
               {mode === 'signup' && (
                 <div className="space-y-2">
@@ -318,6 +324,7 @@ export default function Auth() {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="pl-10 bg-white/5 border-white/10 focus:border-primary"
+                      autoComplete="off"
                       required
                     />
                   </div>
@@ -374,6 +381,7 @@ export default function Auth() {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="pl-10 bg-white/5 border-white/10 focus:border-primary"
+                    autoComplete={mode === 'signup' ? 'off' : 'email'}
                     required
                   />
                 </div>
@@ -392,6 +400,7 @@ export default function Auth() {
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     className="pl-10 pr-10 bg-white/5 border-white/10 focus:border-primary"
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                     required
                   />
                   <button
@@ -421,6 +430,7 @@ export default function Auth() {
                       value={formData.confirmPassword}
                       onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                       className="pl-10 bg-white/5 border-white/10 focus:border-primary"
+                      autoComplete="new-password"
                       required
                     />
                   </div>
