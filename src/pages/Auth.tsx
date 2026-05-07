@@ -28,6 +28,7 @@ export default function Auth() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [countryCode, setCountryCode] = useState('+1');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -36,6 +37,14 @@ export default function Auth() {
     password: '',
     confirmPassword: '',
   });
+
+  // Clear all fields whenever mode switches to signup
+  useEffect(() => {
+    if (mode === 'signup') {
+      setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
+      setCountryCode('+1');
+    }
+  }, [mode]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
