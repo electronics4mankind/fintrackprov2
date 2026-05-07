@@ -19,7 +19,8 @@ import {
   Target,
   CalendarClock,
   Bell,
-  TrendingDown
+  TrendingDown,
+  ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
@@ -210,6 +211,20 @@ export function BottomNav() {
           
           <ScrollArea className="h-[calc(85vh-120px)]">
             <div className="space-y-6 pb-4">
+              {/* Emergency Fund */}
+              <button
+                onClick={() => { navigate('/emergency-fund'); setMenuOpen(false); }}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-destructive/10 to-primary/10 hover:from-destructive/20 hover:to-primary/20 transition-colors text-left border border-destructive/20"
+              >
+                <div className="w-12 h-12 rounded-xl bg-destructive/15 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5 text-destructive" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium">Emergency Fund</p>
+                  <p className="text-sm text-muted-foreground">Your safety net savings</p>
+                </div>
+              </button>
+
               {/* Share Button */}
               <button
                 onClick={handleShare}
