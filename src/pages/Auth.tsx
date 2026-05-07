@@ -430,6 +430,7 @@ export default function Auth() {
                       value={formData.confirmPassword}
                       onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                       className="pl-10 bg-white/5 border-white/10 focus:border-primary"
+                      autoComplete="new-password"
                       required
                     />
                   </div>
