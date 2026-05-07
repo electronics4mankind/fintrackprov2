@@ -308,6 +308,7 @@ export default function Auth() {
               transition={{ duration: 0.3 }}
               onSubmit={handleSubmit}
               className="space-y-5"
+              autoComplete={mode === 'signup' ? 'off' : 'on'}
             >
               {mode === 'signup' && (
                 <div className="space-y-2">
