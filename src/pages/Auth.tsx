@@ -66,11 +66,16 @@ export default function Auth() {
     confirmPassword: '',
   });
 
-  // Clear all fields whenever mode switches to signup
+  // Clear all fields whenever mode switches to signup (run synchronously before paint)
   useEffect(() => {
     if (mode === 'signup') {
       setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
       setCountryCode('United States');
+      // Defer to also clear any browser autofill that runs after mount
+      const t = setTimeout(() => {
+        setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
+      }, 50);
+      return () => clearTimeout(t);
     }
   }, [mode]);
 
