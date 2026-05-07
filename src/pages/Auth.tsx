@@ -54,6 +54,7 @@ export default function Auth() {
 
   // Load remembered credentials on mount
   useEffect(() => {
+    if (mode !== 'login') return;
     try {
       const saved = localStorage.getItem('fintrack_remember');
       if (saved) {
@@ -64,7 +65,7 @@ export default function Auth() {
     } catch {
       // ignore
     }
-  }, []);
+  }, [mode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
