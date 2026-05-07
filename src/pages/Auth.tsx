@@ -70,7 +70,7 @@ export default function Auth() {
   useEffect(() => {
     if (mode === 'signup') {
       setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
-      setCountryCode('+1');
+      setCountryCode('United States');
     }
   }, [mode]);
 
