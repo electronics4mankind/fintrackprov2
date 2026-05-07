@@ -400,6 +400,7 @@ export default function Auth() {
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     className="pl-10 pr-10 bg-white/5 border-white/10 focus:border-primary"
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                     required
                   />
                   <button
