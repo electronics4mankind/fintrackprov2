@@ -173,7 +173,9 @@ export default function Auth() {
           return;
         }
 
-        const result = await signup(formData.name.trim(), normalizedEmail, formData.password, formData.phone.trim());
+        const dialCode = COUNTRY_CODES.find((c) => c.country === countryCode)?.code || '';
+        const fullPhone = formData.phone.trim() ? `${dialCode} ${formData.phone.trim()}` : '';
+        const result = await signup(formData.name.trim(), normalizedEmail, formData.password, fullPhone);
         if (result.success) {
           toast({
             title: 'Welcome to FinTrack!',
