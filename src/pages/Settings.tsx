@@ -29,7 +29,7 @@ export default function Settings() {
   const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   const handleMasterDelete = async () => {
-    if (!session?.user || confirmText !== 'DELETE') return;
+    if (!session?.user || confirmText.trim().toUpperCase() !== 'DELETE') return;
     setIsDeletingAll(true);
     const userId = session.user.id;
     try {
@@ -427,7 +427,7 @@ export default function Settings() {
             <Button
               variant="destructive"
               onClick={handleMasterDelete}
-              disabled={confirmText !== 'DELETE' || isDeletingAll}
+              disabled={confirmText.trim().toUpperCase() !== 'DELETE' || isDeletingAll}
             >
               {isDeletingAll ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Deleting...</> : <><Trash2 className="w-4 h-4 mr-2" />Delete Everything</>}
             </Button>
