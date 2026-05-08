@@ -20,10 +20,45 @@ import { DataExport } from '@/components/settings/DataExport';
 import { SessionManagement } from '@/components/settings/SessionManagement';
 
 export default function Settings() {
-  const { user, currency, setCurrency, logout } = useApp();
+  const { user, session, currency, setCurrency, logout, refreshTransactions } = useApp();
   const { themeMode, setThemeMode } = useTheme();
   const navigate = useNavigate();
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
+  const [showMasterDeleteModal, setShowMasterDeleteModal] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
+
+  const handleMasterDelete = async () => {
+    if (!session?.user || confirmText !== 'DELETE') return;
+    setIsDeletingAll(true);
+    const userId = session.user.id;
+    try {
+      await Promise.all([
+        supabase.from('transactions').delete().eq('user_id', userId),
+        supabase.from('budgets').delete().eq('user_id', userId),
+        supabase.from('savings_goals').delete().eq('user_id', userId),
+        supabase.from('spending_goals').delete().eq('user_id', userId),
+        supabase.from('upcoming_payments').delete().eq('user_id', userId),
+        supabase.from('emergency_fund_transactions').delete().eq('user_id', userId),
+      ]);
+      try { localStorage.removeItem(`emergency_fund_target_${userId}`); } catch {}
+      await refreshTransactions();
+      toast({
+        title: 'All data deleted',
+        description: 'Your financial data has been permanently erased.',
+      });
+      setShowMasterDeleteModal(false);
+      setConfirmText('');
+    } catch (e) {
+      toast({
+        title: 'Delete failed',
+        description: 'Could not delete all data. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeletingAll(false);
+    }
+  };
 
   const handleCurrencyChange = (newCurrency: Currency) => {
     setCurrency(newCurrency);
