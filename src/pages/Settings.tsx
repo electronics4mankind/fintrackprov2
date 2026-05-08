@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Monitor, Download, Smartphone } from 'lucide-react';
+import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Monitor, Download, Smartphone, Trash2, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { supabase } from '@/integrations/supabase/client';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useApp } from '@/contexts/AppContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -18,10 +20,45 @@ import { DataExport } from '@/components/settings/DataExport';
 import { SessionManagement } from '@/components/settings/SessionManagement';
 
 export default function Settings() {
-  const { user, currency, setCurrency, logout } = useApp();
+  const { user, session, currency, setCurrency, logout, refreshTransactions } = useApp();
   const { themeMode, setThemeMode } = useTheme();
   const navigate = useNavigate();
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
+  const [showMasterDeleteModal, setShowMasterDeleteModal] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
+
+  const handleMasterDelete = async () => {
+    if (!session?.user || confirmText !== 'DELETE') return;
+    setIsDeletingAll(true);
+    const userId = session.user.id;
+    try {
+      await Promise.all([
+        supabase.from('transactions').delete().eq('user_id', userId),
+        supabase.from('budgets').delete().eq('user_id', userId),
+        supabase.from('savings_goals').delete().eq('user_id', userId),
+        supabase.from('spending_goals').delete().eq('user_id', userId),
+        supabase.from('upcoming_payments').delete().eq('user_id', userId),
+        supabase.from('emergency_fund_transactions').delete().eq('user_id', userId),
+      ]);
+      try { localStorage.removeItem(`emergency_fund_target_${userId}`); } catch {}
+      await refreshTransactions();
+      toast({
+        title: 'All data deleted',
+        description: 'Your financial data has been permanently erased.',
+      });
+      setShowMasterDeleteModal(false);
+      setConfirmText('');
+    } catch (e) {
+      toast({
+        title: 'Delete failed',
+        description: 'Could not delete all data. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeletingAll(false);
+    }
+  };
 
   const handleCurrencyChange = (newCurrency: Currency) => {
     setCurrency(newCurrency);
@@ -218,6 +255,20 @@ export default function Settings() {
             </div>
             <ChevronRight className="w-5 h-5 text-muted-foreground" />
           </div>
+
+          <div
+            className="glass-card p-4 mt-3 flex items-center justify-between cursor-pointer hover:bg-expense/10 transition-colors border border-expense/30"
+            onClick={() => setShowMasterDeleteModal(true)}
+          >
+            <div className="flex items-center gap-3">
+              <Trash2 className="w-5 h-5 text-expense" />
+              <div>
+                <p className="font-medium text-expense">Master Delete</p>
+                <p className="text-sm text-muted-foreground">Permanently erase all your data</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          </div>
         </motion.div>
 
         {/* Logout */}
@@ -343,6 +394,44 @@ export default function Settings() {
             </DialogTitle>
           </DialogHeader>
           <DataExport />
+        </DialogContent>
+      </Dialog>
+
+      {/* Master Delete Modal */}
+      <Dialog open={showMasterDeleteModal} onOpenChange={(o) => { if (!isDeletingAll) { setShowMasterDeleteModal(o); if (!o) setConfirmText(''); } }}>
+        <DialogContent className="bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2 text-expense">
+              <AlertTriangle className="w-5 h-5" />
+              Master Delete
+            </DialogTitle>
+            <DialogDescription>
+              This will permanently delete all your transactions, budgets, savings goals, spending goals, upcoming payments, and emergency fund records. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Type <span className="font-semibold text-foreground">DELETE</span> to confirm.
+            </p>
+            <Input
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              placeholder="DELETE"
+              disabled={isDeletingAll}
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => { setShowMasterDeleteModal(false); setConfirmText(''); }} disabled={isDeletingAll}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleMasterDelete}
+              disabled={confirmText !== 'DELETE' || isDeletingAll}
+            >
+              {isDeletingAll ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Deleting...</> : <><Trash2 className="w-4 h-4 mr-2" />Delete Everything</>}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </AppLayout>
