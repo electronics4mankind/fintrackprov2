@@ -75,13 +75,13 @@ export default function Splash() {
               transition={{ duration: 1, type: 'spring', stiffness: 90 }}
               className="relative"
             >
-              <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-[2rem] bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-2xl shadow-primary/40">
-                <Wallet className="w-20 h-20 sm:w-24 sm:h-24 text-primary-foreground" />
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-[1.6rem] bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-2xl shadow-primary/40">
+                <Wallet className="w-16 h-16 sm:w-20 sm:h-20 text-primary-foreground" />
               </div>
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
-                className="absolute -inset-5 rounded-full border-2 border-dashed border-primary/30"
+                className="absolute -inset-4 rounded-full border-2 border-dashed border-primary/30"
               />
             </motion.div>
 
@@ -91,10 +91,10 @@ export default function Splash() {
               transition={{ delay: 0.5, duration: 0.8 }}
               className="text-center"
             >
-              <h1 className="text-5xl sm:text-6xl font-display font-bold gradient-text mb-3">
+              <h1 className="text-4xl sm:text-5xl font-display font-bold gradient-text mb-2">
                 FinTrack
               </h1>
-              <p className="text-muted-foreground text-lg">
+              <p className="text-muted-foreground text-base">
                 Your Personal Finance Companion
               </p>
             </motion.div>
@@ -109,26 +109,26 @@ export default function Splash() {
             className="relative z-10 flex flex-col items-center gap-8 px-6"
           >
             <div className="relative">
-              <div className="w-28 h-28 rounded-3xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-2xl shadow-primary/30">
-                <Wallet className="w-14 h-14 text-primary-foreground" />
+              <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-2xl shadow-primary/30">
+                <Wallet className="w-11 h-11 text-primary-foreground" />
               </div>
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
-                className="absolute -inset-4 rounded-full border-2 border-dashed border-primary/30"
+                className="absolute -inset-3 rounded-full border-2 border-dashed border-primary/30"
               />
             </div>
 
             <div className="text-center">
-              <h1 className="text-4xl sm:text-5xl font-display font-bold gradient-text mb-2">
+              <h1 className="text-3xl sm:text-4xl font-display font-bold gradient-text mb-2">
                 FinTrack
               </h1>
-              <p className="text-muted-foreground text-lg">
+              <p className="text-muted-foreground text-base">
                 Your Personal Finance Companion
               </p>
             </div>
 
-            <div className="h-20 flex flex-col items-center justify-center">
+            <div className="h-16 flex flex-col items-center justify-center">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentPhase}
@@ -136,12 +136,12 @@ export default function Splash() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
                   transition={{ duration: 0.5 }}
-                  className="flex flex-col items-center gap-3"
+                  className="flex flex-col items-center gap-2"
                 >
-                  <div className="w-16 h-16 rounded-2xl bg-white/5 backdrop-blur-xl flex items-center justify-center">
-                    <CurrentIcon className="w-8 h-8 text-primary" />
+                  <div className="w-12 h-12 rounded-2xl bg-white/5 backdrop-blur-xl flex items-center justify-center">
+                    <CurrentIcon className="w-6 h-6 text-primary" />
                   </div>
-                  <p className="text-foreground font-medium text-lg">
+                  <p className="text-foreground font-medium text-base">
                     {phases[currentPhase].text}
                   </p>
                 </motion.div>

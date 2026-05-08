@@ -266,20 +266,20 @@ export default function Auth() {
         className="w-full max-w-md relative z-10"
       >
         {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-xl shadow-primary/20 mb-4">
-            <Wallet className="w-8 h-8 text-primary-foreground" />
+        <div className="flex flex-col items-center mb-6">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-xl shadow-primary/20 mb-3">
+            <Wallet className="w-6 h-6 text-primary-foreground" />
           </div>
-          <h1 className="text-3xl font-display font-bold gradient-text">FinTrack</h1>
+          <h1 className="text-2xl font-display font-bold gradient-text">FinTrack</h1>
         </div>
 
         {/* Auth Card */}
-        <div className="glass-card p-6 sm:p-8">
+        <div className="glass-card p-5 sm:p-6">
           {/* Mode Toggle */}
-          <div className="flex gap-2 mb-8 p-1 bg-white/5 rounded-xl">
+          <div className="flex gap-2 mb-6 p-1 bg-white/5 rounded-xl">
             <button
               onClick={() => setMode('login')}
-              className={`flex-1 py-2.5 px-4 rounded-lg font-medium transition-all duration-300 ${
+              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all duration-300 ${
                 mode === 'login'
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground'
@@ -289,7 +289,7 @@ export default function Auth() {
             </button>
             <button
               onClick={() => setMode('signup')}
-              className={`flex-1 py-2.5 px-4 rounded-lg font-medium transition-all duration-300 ${
+              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all duration-300 ${
                 mode === 'signup'
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground'
@@ -307,7 +307,7 @@ export default function Auth() {
               exit={{ opacity: 0, x: mode === 'login' ? 20 : -20 }}
               transition={{ duration: 0.3 }}
               onSubmit={handleSubmit}
-              className="space-y-5"
+              className="space-y-4"
               autoComplete={mode === 'signup' ? 'off' : 'on'}
             >
               {mode === 'signup' && (
@@ -456,14 +456,14 @@ export default function Auth() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
+                className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm"
               >
                 {isSubmitting ? (
-                  <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                 ) : (
                   <>
                     {mode === 'login' ? 'Login' : 'Create Account'}
-                    <ArrowRight className="ml-2 w-5 h-5" />
+                    <ArrowRight className="ml-2 w-4 h-4" />
                   </>
                 )}
               </Button>
@@ -480,7 +480,7 @@ export default function Auth() {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full h-12 border-white/10 hover:bg-white/5"
+                className="w-full h-10 border-white/10 hover:bg-white/5 text-sm"
                 onClick={async () => {
                   try {
                     const result = await lovable.auth.signInWithOAuth("google", {
