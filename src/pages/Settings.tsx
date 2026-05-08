@@ -396,6 +396,44 @@ export default function Settings() {
           <DataExport />
         </DialogContent>
       </Dialog>
+
+      {/* Master Delete Modal */}
+      <Dialog open={showMasterDeleteModal} onOpenChange={(o) => { if (!isDeletingAll) { setShowMasterDeleteModal(o); if (!o) setConfirmText(''); } }}>
+        <DialogContent className="bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2 text-expense">
+              <AlertTriangle className="w-5 h-5" />
+              Master Delete
+            </DialogTitle>
+            <DialogDescription>
+              This will permanently delete all your transactions, budgets, savings goals, spending goals, upcoming payments, and emergency fund records. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Type <span className="font-semibold text-foreground">DELETE</span> to confirm.
+            </p>
+            <Input
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              placeholder="DELETE"
+              disabled={isDeletingAll}
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => { setShowMasterDeleteModal(false); setConfirmText(''); }} disabled={isDeletingAll}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleMasterDelete}
+              disabled={confirmText !== 'DELETE' || isDeletingAll}
+            >
+              {isDeletingAll ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Deleting...</> : <><Trash2 className="w-4 h-4 mr-2" />Delete Everything</>}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
