@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { format } from 'date-fns';
 import { 
   Plus, 
   TrendingUp, 
@@ -38,6 +39,12 @@ export default function Dashboard() {
     if (hour >= 12 && hour < 17) return 'Good Afternoon!';
     if (hour >= 17 && hour < 21) return 'Good Evening!';
     return 'Good Night!';
+  }, []);
+
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const i = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(i);
   }, []);
   
   // Initialize hooks for budget alerts, recurring transactions, and email reminders
@@ -100,10 +107,14 @@ export default function Dashboard() {
     <AppLayout>
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-display font-bold">{greeting}</h1>
             <p className="text-lg font-semibold text-muted-foreground">{displayName}</p>
+          </div>
+          <div className="text-right leading-tight">
+            <p className="text-[10px] text-muted-foreground tracking-wide uppercase">{format(now, 'EEE, MMM d')}</p>
+            <p className="text-xs font-medium text-foreground/80 tabular-nums">{format(now, 'h:mm:ss a')}</p>
           </div>
         </div>
 
