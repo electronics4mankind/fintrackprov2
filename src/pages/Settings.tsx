@@ -255,6 +255,20 @@ export default function Settings() {
             </div>
             <ChevronRight className="w-5 h-5 text-muted-foreground" />
           </div>
+
+          <div
+            className="glass-card p-4 mt-3 flex items-center justify-between cursor-pointer hover:bg-expense/10 transition-colors border border-expense/30"
+            onClick={() => setShowMasterDeleteModal(true)}
+          >
+            <div className="flex items-center gap-3">
+              <Trash2 className="w-5 h-5 text-expense" />
+              <div>
+                <p className="font-medium text-expense">Master Delete</p>
+                <p className="text-sm text-muted-foreground">Permanently erase all your data</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          </div>
         </motion.div>
 
         {/* Logout */}
