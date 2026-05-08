@@ -213,12 +213,25 @@ export default function EmergencyFund() {
             )}
 
             {target > 0 && (
-              <button
-                onClick={() => { setTargetInput(String(target)); setShowTargetModal(true); }}
-                className="text-xs text-primary mt-2 hover:underline"
-              >
-                Edit target
-              </button>
+              <div className="flex gap-3 mt-2">
+                <button
+                  onClick={() => { setTargetInput(String(target)); setShowTargetModal(true); }}
+                  className="text-xs text-primary hover:underline"
+                >
+                  Edit target
+                </button>
+                <button
+                  onClick={() => {
+                    if (!session?.user) return;
+                    localStorage.removeItem(TARGET_KEY_PREFIX + session.user.id);
+                    setTarget(0);
+                    toast({ title: 'Target removed', description: 'You can set a new target anytime.' });
+                  }}
+                  className="text-xs text-destructive hover:underline"
+                >
+                  Delete target
+                </button>
+              </div>
             )}
           </div>
         </motion.div>
@@ -312,8 +325,11 @@ export default function EmergencyFund() {
                     <div className="flex-1 min-w-0">
                       <p className="font-medium capitalize">{t.type}</p>
                       <p className="text-xs text-muted-foreground truncate">
-                        {t.note || format(new Date(t.date), 'MMM d, yyyy • h:mm a')}
+                        {format(new Date(t.date), 'MMM d, yyyy • h:mm a')}
                       </p>
+                      {t.note && (
+                        <p className="text-xs text-muted-foreground/80 truncate italic">{t.note}</p>
+                      )}
                     </div>
                     <div className="text-right">
                       <p
