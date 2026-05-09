@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
 import { useApp } from '@/contexts/AppContext';
@@ -38,14 +38,17 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
   const [recurringFrequency, setRecurringFrequency] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const incomeCategories: Category[] = ['salary', 'freelance', 'investment', 'gift', 'borrowed', 'other'];
-  const expenseCategories: Category[] = [
-    'food', 'transport', 'local_travel', 'utilities', 'entertainment', 
-    'shopping', 'health', 'education', 'rent', 'insurance', 'savings', 
-    'credit_card_emi', 'home_loan_emi', 'personal_loan_emi', 'other'
+  const incomeGroups: { label: string; items: Category[] }[] = [
+    { label: 'Income', items: ['salary', 'consultancy', 'freelance', 'investment', 'gift', 'borrowed', 'other'] },
+  ];
+  const expenseGroups: { label: string; items: Category[] }[] = [
+    { label: 'Needs', items: ['food', 'groceries', 'rent', 'local_travel', 'transport', 'utilities', 'health', 'health_insurance', 'health_insurance_emi', 'life_insurance', 'insurance', 'education', 'other'] },
+    { label: 'Wants', items: ['entertainment', 'shopping', 'clothing', 'outing', 'books', 'gadgets_emi', 'other'] },
+    { label: 'Investment', items: ['sip_emi', 'fd', 'fd_emi', 'ppf', 'ppf_emi', 'savings', 'other'] },
+    { label: 'Loans / EMI', items: ['credit_card_emi', 'home_loan_emi', 'personal_loan_emi'] },
   ];
 
-  const categories = type === 'income' ? incomeCategories : expenseCategories;
+  const groups = type === 'income' ? incomeGroups : expenseGroups;
 
   // Populate form when editing
   useEffect(() => {
