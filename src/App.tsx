@@ -17,6 +17,7 @@ import Recurring from "./pages/Recurring";
 import Profile from "./pages/Profile";
 import SavingsGoals from "./pages/SavingsGoals";
 import EmergencyFund from "./pages/EmergencyFund";
+import ImportSMS from "./pages/ImportSMS";
 import SpendingGoals from "./pages/SpendingGoals";
 import Upcoming from "./pages/Upcoming";
 import AboutUs from "./pages/AboutUs";
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/savings-goals" element={<SavingsGoals />} />
               <Route path="/emergency-fund" element={<EmergencyFund />} />
+              <Route path="/import-sms" element={<ImportSMS />} />
               <Route path="/spending-goals" element={<SpendingGoals />} />
               <Route path="/upcoming" element={<Upcoming />} />
               <Route path="/about" element={<AboutUs />} />

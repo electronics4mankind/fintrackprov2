@@ -20,7 +20,8 @@ import {
   CalendarClock,
   Bell,
   TrendingDown,
-  ShieldCheck
+  ShieldCheck,
+  MessageSquareText
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
@@ -222,6 +223,20 @@ export function BottomNav() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium">Emergency Fund</p>
                   <p className="text-sm text-muted-foreground">Your safety net savings</p>
+                </div>
+              </button>
+
+              {/* Import from SMS */}
+              <button
+                onClick={() => { navigate('/import-sms'); setMenuOpen(false); }}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-primary/10 to-accent/10 hover:from-primary/20 hover:to-accent/20 transition-colors text-left border border-primary/20"
+              >
+                <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
+                  <MessageSquareText className="w-5 h-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium">Import from SMS</p>
+                  <p className="text-sm text-muted-foreground">Auto-track bank & UPI alerts (Android)</p>
                 </div>
               </button>
 
