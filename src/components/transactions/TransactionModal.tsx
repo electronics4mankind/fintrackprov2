@@ -230,13 +230,18 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="bg-card border-white/10">
-                {categories.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    <div className="flex items-center gap-2">
-                      <CategoryIcon category={cat} size="sm" />
-                      <span>{CATEGORY_INFO[cat].label}</span>
-                    </div>
-                  </SelectItem>
+                {groups.map((group) => (
+                  <SelectGroup key={group.label}>
+                    <SelectLabel className="text-xs uppercase tracking-wider text-primary/80">{group.label}</SelectLabel>
+                    {group.items.map((cat) => (
+                      <SelectItem key={`${group.label}-${cat}`} value={cat}>
+                        <div className="flex items-center gap-2">
+                          <CategoryIcon category={cat} size="sm" />
+                          <span>{CATEGORY_INFO[cat].label}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 ))}
               </SelectContent>
             </Select>
