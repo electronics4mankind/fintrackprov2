@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { User, Mail, Phone, Save, ArrowLeft } from 'lucide-react';
+import { User, Mail, Phone, Save, ArrowLeft, Camera, Loader2 } from 'lucide-react';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +15,8 @@ export default function Profile() {
   const { user, session } = useApp();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -31,7 +34,7 @@ export default function Profile() {
 
     const { data } = await supabase
       .from('profiles')
-      .select('name, email, phone_number')
+      .select('name, email, phone_number, avatar_url')
       .eq('user_id', session.user.id)
       .maybeSingle();
 
@@ -41,6 +44,44 @@ export default function Profile() {
         email: data.email || session.user.email || '',
         phone_number: data.phone_number || '',
       });
+      setAvatarUrl(data.avatar_url || '');
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !session?.user) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({ title: 'Invalid file', description: 'Please select an image.', variant: 'destructive' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: 'File too large', description: 'Max 5MB.', variant: 'destructive' });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `${session.user.id}/avatar-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+
+      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path);
+
+      const { error: dbErr } = await supabase
+        .from('profiles')
+        .update({ avatar_url: publicUrl })
+        .eq('user_id', session.user.id);
+      if (dbErr) throw dbErr;
+
+      setAvatarUrl(publicUrl);
+      toast({ title: 'Photo updated', description: 'Your profile picture was saved.' });
+    } catch (err: any) {
+      toast({ title: 'Upload failed', description: err.message || 'Try again.', variant: 'destructive' });
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -99,10 +140,27 @@ export default function Profile() {
           animate={{ opacity: 1, scale: 1 }}
           className="flex flex-col items-center"
         >
-          <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center mb-4">
-            <span className="text-4xl font-display font-bold text-primary">
-              {formData.name?.charAt(0).toUpperCase() || 'U'}
-            </span>
+          <div className="relative mb-4">
+            <Avatar className="w-24 h-24 border-2 border-primary/30">
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={formData.name} />}
+              <AvatarFallback className="bg-primary/20 text-4xl font-display font-bold text-primary">
+                {formData.name?.charAt(0).toUpperCase() || 'U'}
+              </AvatarFallback>
+            </Avatar>
+            <label
+              htmlFor="avatar-upload"
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer shadow-lg hover:scale-110 transition-transform"
+            >
+              {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+              <input
+                id="avatar-upload"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleAvatarUpload}
+                disabled={isUploading}
+              />
+            </label>
           </div>
           <p className="text-lg font-semibold">{formData.name || 'User'}</p>
           <p className="text-sm text-muted-foreground">{formData.email}</p>
