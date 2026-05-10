@@ -121,9 +121,20 @@ export default function Dashboard() {
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-display font-bold">{greeting}</h1>
-            <p className="text-lg font-semibold text-muted-foreground">{displayName}</p>
+          <div className="flex items-center gap-3">
+            <Avatar
+              className="w-12 h-12 border-2 border-primary/30 cursor-pointer"
+              onClick={() => navigate('/profile')}
+            >
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
+              <AvatarFallback className="bg-primary/20 text-primary font-display font-bold">
+                {displayName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="text-2xl font-display font-bold">{greeting}</h1>
+              <p className="text-lg font-semibold text-muted-foreground">{displayName}</p>
+            </div>
           </div>
           <div className="text-right leading-tight">
             <p className="text-[10px] text-muted-foreground tracking-wide uppercase">{format(now, 'EEE, MMM d')}</p>
