@@ -29,11 +29,22 @@ import { useNavigate } from 'react-router-dom';
 import { Transaction } from '@/types';
 
 export default function Dashboard() {
-  const { user, transactions, formatAmount, insights, isLoading } = useApp();
+  const { user, session, transactions, formatAmount, insights, isLoading } = useApp();
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
   const displayName = user?.name?.trim() || 'User';
+
+  useEffect(() => {
+    if (!session?.user) return;
+    supabase
+      .from('profiles')
+      .select('avatar_url')
+      .eq('user_id', session.user.id)
+      .maybeSingle()
+      .then(({ data }) => setAvatarUrl(data?.avatar_url || ''));
+  }, [session]);
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
