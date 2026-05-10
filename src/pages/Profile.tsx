@@ -34,7 +34,7 @@ export default function Profile() {
 
     const { data } = await supabase
       .from('profiles')
-      .select('name, email, phone_number')
+      .select('name, email, phone_number, avatar_url')
       .eq('user_id', session.user.id)
       .maybeSingle();
 
@@ -44,6 +44,44 @@ export default function Profile() {
         email: data.email || session.user.email || '',
         phone_number: data.phone_number || '',
       });
+      setAvatarUrl(data.avatar_url || '');
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !session?.user) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({ title: 'Invalid file', description: 'Please select an image.', variant: 'destructive' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: 'File too large', description: 'Max 5MB.', variant: 'destructive' });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `${session.user.id}/avatar-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+
+      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path);
+
+      const { error: dbErr } = await supabase
+        .from('profiles')
+        .update({ avatar_url: publicUrl })
+        .eq('user_id', session.user.id);
+      if (dbErr) throw dbErr;
+
+      setAvatarUrl(publicUrl);
+      toast({ title: 'Photo updated', description: 'Your profile picture was saved.' });
+    } catch (err: any) {
+      toast({ title: 'Upload failed', description: err.message || 'Try again.', variant: 'destructive' });
+    } finally {
+      setIsUploading(false);
     }
   };
 
