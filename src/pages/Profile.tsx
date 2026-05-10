@@ -15,6 +15,8 @@ export default function Profile() {
   const { user, session } = useApp();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
