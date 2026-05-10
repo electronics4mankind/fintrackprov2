@@ -11,7 +11,9 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useApp } from '@/contexts/AppContext';
+import { supabase } from '@/integrations/supabase/client';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { TransactionModal } from '@/components/transactions/TransactionModal';
@@ -27,11 +29,22 @@ import { useNavigate } from 'react-router-dom';
 import { Transaction } from '@/types';
 
 export default function Dashboard() {
-  const { user, transactions, formatAmount, insights, isLoading } = useApp();
+  const { user, session, transactions, formatAmount, insights, isLoading } = useApp();
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
   const displayName = user?.name?.trim() || 'User';
+
+  useEffect(() => {
+    if (!session?.user) return;
+    supabase
+      .from('profiles')
+      .select('avatar_url')
+      .eq('user_id', session.user.id)
+      .maybeSingle()
+      .then(({ data }) => setAvatarUrl(data?.avatar_url || ''));
+  }, [session]);
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -108,9 +121,20 @@ export default function Dashboard() {
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-display font-bold">{greeting}</h1>
-            <p className="text-lg font-semibold text-muted-foreground">{displayName}</p>
+          <div className="flex items-center gap-3">
+            <Avatar
+              className="w-12 h-12 border-2 border-primary/30 cursor-pointer"
+              onClick={() => navigate('/profile')}
+            >
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
+              <AvatarFallback className="bg-primary/20 text-primary font-display font-bold">
+                {displayName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="text-2xl font-display font-bold">{greeting}</h1>
+              <p className="text-lg font-semibold text-muted-foreground">{displayName}</p>
+            </div>
           </div>
           <div className="text-right leading-tight">
             <p className="text-[10px] text-muted-foreground tracking-wide uppercase">{format(now, 'EEE, MMM d')}</p>
