@@ -140,10 +140,27 @@ export default function Profile() {
           animate={{ opacity: 1, scale: 1 }}
           className="flex flex-col items-center"
         >
-          <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center mb-4">
-            <span className="text-4xl font-display font-bold text-primary">
-              {formData.name?.charAt(0).toUpperCase() || 'U'}
-            </span>
+          <div className="relative mb-4">
+            <Avatar className="w-24 h-24 border-2 border-primary/30">
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={formData.name} />}
+              <AvatarFallback className="bg-primary/20 text-4xl font-display font-bold text-primary">
+                {formData.name?.charAt(0).toUpperCase() || 'U'}
+              </AvatarFallback>
+            </Avatar>
+            <label
+              htmlFor="avatar-upload"
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer shadow-lg hover:scale-110 transition-transform"
+            >
+              {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+              <input
+                id="avatar-upload"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleAvatarUpload}
+                disabled={isUploading}
+              />
+            </label>
           </div>
           <p className="text-lg font-semibold">{formData.name || 'User'}</p>
           <p className="text-sm text-muted-foreground">{formData.email}</p>
