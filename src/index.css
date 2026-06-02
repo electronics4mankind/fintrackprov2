@@ -346,8 +346,9 @@
   }
 
   .stat-card {
-    @apply glass-card p-4 sm:p-6 flex flex-col gap-2;
+    @apply smoky-glass p-4 sm:p-6 flex flex-col gap-2;
   }
+
 
   .splash-gradient {
     background: radial-gradient(ellipse at center, hsl(160 84% 39% / 0.15) 0%, transparent 70%);
