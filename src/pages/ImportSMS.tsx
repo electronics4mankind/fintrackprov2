@@ -115,8 +115,16 @@ export default function ImportSMS() {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, category: c } : r)));
   };
 
+  const updateRemarks = (id: string, remarks: string) => {
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, remarks } : r)));
+  };
+
   const saveRow = async (row: SmsRow) => {
     if (!row.parsed.amount) return;
+    if (!row.remarks.trim()) {
+      toast({ title: 'Remarks required', description: 'Add a short note (type / purpose) before submitting.', variant: 'destructive' });
+      return;
+    }
     setSavingId(row.id);
     try {
       await addTransaction({
@@ -124,7 +132,7 @@ export default function ImportSMS() {
         amount: row.parsed.amount,
         category: row.category,
         description: row.parsed.counterparty || row.parsed.bank || 'SMS import',
-        remarks: row.parsed.body.slice(0, 280),
+        remarks: row.remarks.trim(),
         date: row.parsed.rawDate,
         creditFrom: row.parsed.direction === 'income' ? row.parsed.counterparty || undefined : undefined,
         debitTo: row.parsed.direction === 'expense' ? row.parsed.counterparty || undefined : undefined,
