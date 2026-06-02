@@ -285,12 +285,32 @@ export default function ImportSMS() {
                       </Select>
                     </div>
 
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-1.5">
+                        Remarks <span className="text-expense">*</span>
+                        <span className="text-muted-foreground/70 font-normal ml-1">
+                          ({isIncome ? 'source / from whom' : 'type of expense / for what'})
+                        </span>
+                      </p>
+                      <Textarea
+                        placeholder={isIncome ? 'e.g. October salary from Acme Corp' : 'e.g. Grocery shopping at BigBasket'}
+                        value={row.remarks}
+                        onChange={(e) => updateRemarks(row.id, e.target.value)}
+                        className="min-h-[60px] bg-white/5 border-white/10 text-sm"
+                        maxLength={280}
+                      />
+                    </div>
+
                     <div className="flex gap-2">
                       <Button variant="ghost" className="flex-1" onClick={() => ignoreRow(row.id)} disabled={savingId === row.id}>
                         Ignore
                       </Button>
-                      <Button className="flex-1" onClick={() => saveRow(row)} disabled={savingId === row.id}>
-                        {savingId === row.id ? 'Saving…' : 'Save'}
+                      <Button
+                        className="flex-1"
+                        onClick={() => saveRow(row)}
+                        disabled={savingId === row.id || !row.remarks.trim()}
+                      >
+                        {savingId === row.id ? 'Submitting…' : row.remarks.trim() ? 'Submit' : 'Add remarks first'}
                       </Button>
                     </div>
                   </Card>
