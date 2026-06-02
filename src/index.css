@@ -233,83 +233,119 @@
   to { --rainbow-angle: 360deg; }
 }
 
+/* Shared running-light tokens (theme-aware) */
+:root {
+  --runlight-thickness: 1px;
+  --runlight-glow: 8px;
+  --runlight-glow-opacity: 0.75;
+  --runlight-duration: 5s;
+  --runlight-gradient: conic-gradient(
+    from var(--rainbow-angle, 0deg),
+    transparent 0deg,
+    #ff3d8b 30deg,
+    #ffb648 60deg,
+    #ffe24b 90deg,
+    #4ade80 120deg,
+    #38bdf8 150deg,
+    #a78bfa 180deg,
+    transparent 220deg,
+    transparent 360deg
+  );
+}
+
+.light {
+  /* Slightly stronger glow to keep contrast against bright surfaces */
+  --runlight-glow: 10px;
+  --runlight-glow-opacity: 0.55;
+}
+
+.dark {
+  --runlight-glow: 8px;
+  --runlight-glow-opacity: 0.8;
+}
+
 @layer components {
   .glass-card {
-    @apply relative bg-card/70 backdrop-blur-xl border border-white/5 rounded-2xl shadow-xl;
+    @apply relative bg-card/70 backdrop-blur-xl border border-border/40 rounded-2xl shadow-xl;
     background-image: linear-gradient(145deg, hsl(var(--card) / 0.9), hsl(var(--card) / 0.6));
   }
 
   .smoky-glass {
-    @apply relative overflow-hidden bg-card/70 backdrop-blur-xl border border-white/5 rounded-2xl shadow-xl;
+    @apply relative overflow-hidden bg-card/70 backdrop-blur-xl border border-border/40 rounded-2xl shadow-xl;
     background-image: linear-gradient(145deg, hsl(var(--card) / 0.9), hsl(var(--card) / 0.6));
   }
 
-  /* Auto-apply running rainbow border to all card surfaces */
+  /* Auto-apply running rainbow border to all card surfaces (shadcn Card included) */
   .glass-card,
   .smoky-glass,
-  .stat-card {
+  .stat-card,
+  .runlight-card {
     position: relative;
     isolation: isolate;
   }
 
   .glass-card::before,
   .smoky-glass::before,
-  .stat-card::before {
+  .stat-card::before,
+  .runlight-card::before {
     content: '';
     position: absolute;
     inset: 0;
-    padding: 1px;
+    padding: var(--runlight-thickness);
     border-radius: inherit;
-    background: conic-gradient(
-      from var(--rainbow-angle, 0deg),
-      transparent 0deg,
-      #ff3d8b 30deg,
-      #ffb648 60deg,
-      #ffe24b 90deg,
-      #4ade80 120deg,
-      #38bdf8 150deg,
-      #a78bfa 180deg,
-      transparent 220deg,
-      transparent 360deg
-    );
+    background: var(--runlight-gradient);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: rainbow-spin 5s linear infinite;
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
     pointer-events: none;
     z-index: 1;
+    will-change: transform;
   }
 
   .glass-card::after,
   .smoky-glass::after,
-  .stat-card::after {
+  .stat-card::after,
+  .runlight-card::after {
     content: '';
     position: absolute;
     inset: -2px;
     border-radius: inherit;
     padding: 2px;
-    background: conic-gradient(
-      from var(--rainbow-angle, 0deg),
-      transparent 0deg,
-      #ff3d8b 30deg,
-      #ffb648 60deg,
-      #ffe24b 90deg,
-      #4ade80 120deg,
-      #38bdf8 150deg,
-      #a78bfa 180deg,
-      transparent 220deg,
-      transparent 360deg
-    );
+    background: var(--runlight-gradient);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    filter: blur(8px);
-    opacity: 0.75;
-    animation: rainbow-spin 5s linear infinite;
+    filter: blur(var(--runlight-glow));
+    opacity: var(--runlight-glow-opacity);
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
     pointer-events: none;
     z-index: -1;
+    will-change: opacity;
+  }
+
+  /* Mobile / tablet — cut the expensive blur halo and slow the spin for smoother FPS */
+  @media (max-width: 1024px) {
+    :root { --runlight-glow: 4px; --runlight-duration: 6s; }
+    .glass-card::after,
+    .smoky-glass::after,
+    .stat-card::after,
+    .runlight-card::after {
+      opacity: 0.45;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glass-card::before,
+    .smoky-glass::before,
+    .stat-card::before,
+    .runlight-card::before,
+    .glass-card::after,
+    .smoky-glass::after,
+    .stat-card::after,
+    .runlight-card::after { animation: none; }
   }
 
   /* Standalone modifier (kept for backwards compat) */
