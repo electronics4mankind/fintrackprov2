@@ -30,6 +30,7 @@ interface SmsRow {
   id: string;
   parsed: ParsedSMS;
   category: Category;
+  remarks: string;
   saved?: boolean;
   ignored?: boolean;
 }
