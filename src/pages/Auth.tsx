@@ -70,7 +70,7 @@ export default function Auth() {
   useEffect(() => {
     if (mode === 'signup') {
       setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
-      setCountryCode('United States');
+      setCountryCode('India');
       // Defer to also clear any browser autofill that runs after mount
       const t = setTimeout(() => {
         setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
