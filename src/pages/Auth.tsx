@@ -56,7 +56,7 @@ export default function Auth() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
-  const [countryCode, setCountryCode] = useState('United States');
+  const [countryCode, setCountryCode] = useState('India');
 
   const [formData, setFormData] = useState({
     name: '',
