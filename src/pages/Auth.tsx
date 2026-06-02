@@ -56,7 +56,7 @@ export default function Auth() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
-  const [countryCode, setCountryCode] = useState('United States');
+  const [countryCode, setCountryCode] = useState('India');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -70,7 +70,7 @@ export default function Auth() {
   useEffect(() => {
     if (mode === 'signup') {
       setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
-      setCountryCode('United States');
+      setCountryCode('India');
       // Defer to also clear any browser autofill that runs after mount
       const t = setTimeout(() => {
         setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
@@ -320,7 +320,7 @@ export default function Auth() {
                     <Input
                       id="name"
                       type="text"
-                      placeholder="John Doe"
+                      placeholder="Your full name"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="pl-10 bg-white/5 border-white/10 focus:border-primary"
@@ -377,7 +377,7 @@ export default function Auth() {
                   <Input
                     id="email"
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder="Enter your email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="pl-10 bg-white/5 border-white/10 focus:border-primary"

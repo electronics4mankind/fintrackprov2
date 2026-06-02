@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Textarea } from '@/components/ui/textarea';
 import { format } from 'date-fns';
 import { useApp } from '@/contexts/AppContext';
 import { Category, CATEGORY_INFO } from '@/types';
@@ -30,6 +31,7 @@ interface SmsRow {
   id: string;
   parsed: ParsedSMS;
   category: Category;
+  remarks: string;
   saved?: boolean;
   ignored?: boolean;
 }
@@ -90,6 +92,7 @@ export default function ImportSMS() {
             id: String(m.id ?? i) + '-' + date.getTime(),
             parsed: p,
             category: (p.direction === 'income' ? 'salary' : 'food') as Category,
+            remarks: '',
           };
         })
         .filter((r) => isLikelyTransactionSMS(r.parsed))
@@ -113,8 +116,16 @@ export default function ImportSMS() {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, category: c } : r)));
   };
 
+  const updateRemarks = (id: string, remarks: string) => {
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, remarks } : r)));
+  };
+
   const saveRow = async (row: SmsRow) => {
     if (!row.parsed.amount) return;
+    if (!row.remarks.trim()) {
+      toast({ title: 'Remarks required', description: 'Add a short note (type / purpose) before submitting.', variant: 'destructive' });
+      return;
+    }
     setSavingId(row.id);
     try {
       await addTransaction({
@@ -122,7 +133,7 @@ export default function ImportSMS() {
         amount: row.parsed.amount,
         category: row.category,
         description: row.parsed.counterparty || row.parsed.bank || 'SMS import',
-        remarks: row.parsed.body.slice(0, 280),
+        remarks: row.remarks.trim(),
         date: row.parsed.rawDate,
         creditFrom: row.parsed.direction === 'income' ? row.parsed.counterparty || undefined : undefined,
         debitTo: row.parsed.direction === 'expense' ? row.parsed.counterparty || undefined : undefined,
@@ -274,12 +285,32 @@ export default function ImportSMS() {
                       </Select>
                     </div>
 
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-1.5">
+                        Remarks <span className="text-expense">*</span>
+                        <span className="text-muted-foreground/70 font-normal ml-1">
+                          ({isIncome ? 'source / from whom' : 'type of expense / for what'})
+                        </span>
+                      </p>
+                      <Textarea
+                        placeholder={isIncome ? 'e.g. October salary from Acme Corp' : 'e.g. Grocery shopping at BigBasket'}
+                        value={row.remarks}
+                        onChange={(e) => updateRemarks(row.id, e.target.value)}
+                        className="min-h-[60px] bg-white/5 border-white/10 text-sm"
+                        maxLength={280}
+                      />
+                    </div>
+
                     <div className="flex gap-2">
                       <Button variant="ghost" className="flex-1" onClick={() => ignoreRow(row.id)} disabled={savingId === row.id}>
                         Ignore
                       </Button>
-                      <Button className="flex-1" onClick={() => saveRow(row)} disabled={savingId === row.id}>
-                        {savingId === row.id ? 'Saving…' : 'Save'}
+                      <Button
+                        className="flex-1"
+                        onClick={() => saveRow(row)}
+                        disabled={savingId === row.id || !row.remarks.trim()}
+                      >
+                        {savingId === row.id ? 'Submitting…' : row.remarks.trim() ? 'Submit' : 'Add remarks first'}
                       </Button>
                     </div>
                   </Card>
