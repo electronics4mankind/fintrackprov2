@@ -91,6 +91,7 @@ export default function ImportSMS() {
             id: String(m.id ?? i) + '-' + date.getTime(),
             parsed: p,
             category: (p.direction === 'income' ? 'salary' : 'food') as Category,
+            remarks: '',
           };
         })
         .filter((r) => isLikelyTransactionSMS(r.parsed))
