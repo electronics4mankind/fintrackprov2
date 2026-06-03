@@ -203,6 +203,54 @@ export type Database = {
         }
         Relationships: []
       }
+      sms_import_history: {
+        Row: {
+          amount: number
+          counterparty: string | null
+          created_at: string
+          description: string
+          detected_type: string
+          id: string
+          message_date: string
+          processed_at: string
+          remarks: string | null
+          sms_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          counterparty?: string | null
+          created_at?: string
+          description: string
+          detected_type: string
+          id?: string
+          message_date: string
+          processed_at?: string
+          remarks?: string | null
+          sms_id: string
+          status: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          counterparty?: string | null
+          created_at?: string
+          description?: string
+          detected_type?: string
+          id?: string
+          message_date?: string
+          processed_at?: string
+          remarks?: string | null
+          sms_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       spending_goals: {
         Row: {
           category: string
