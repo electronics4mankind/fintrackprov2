@@ -25,6 +25,7 @@ interface AppContextType {
   insights: AIInsight[];
   formatAmount: (amount: number) => string;
   refreshTransactions: () => Promise<void>;
+  refreshAllUserData: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -147,6 +148,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         recurringFrequency: t.recurring_frequency as any,
       })));
     }
+  };
+
+  const refreshAllUserData = async () => {
+    if (!session?.user) return;
+    await refreshTransactions();
+    await loadBudgets();
   };
 
   const loadBudgets = async () => {
@@ -415,6 +422,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         insights,
         formatAmount,
         refreshTransactions,
+        refreshAllUserData,
       }}
     >
       {children}
