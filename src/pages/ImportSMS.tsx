@@ -131,7 +131,7 @@ export default function ImportSMS() {
           return {
             id: String(m.id ?? i) + '-' + date.getTime(),
             parsed: p,
-            type: p.direction === 'income' ? 'income' : 'expense',
+            type: (p.direction === 'income' ? 'income' : 'expense') as 'income' | 'expense',
             amount: p.amount || 0,
             description: p.counterparty || p.bank || 'SMS import',
             counterparty: p.counterparty || p.bank || 'Unknown source',
@@ -170,7 +170,7 @@ export default function ImportSMS() {
     }
   };
 
-  const addHistoryEntry = (row: SmsRow, status: 'approved' | 'skipped') => {
+  const addHistoryEntry = async (row: SmsRow, status: 'approved' | 'skipped') => {
     const entry: ImportHistoryEntry = {
       id: `${row.id}-${Date.now()}`,
       smsId: row.id,
@@ -185,6 +185,21 @@ export default function ImportSMS() {
     };
 
     persistHistory([entry, ...history]);
+
+    if (session?.user) {
+      await supabase.from('sms_import_history').insert({
+        user_id: session.user.id,
+        sms_id: row.id,
+        message_date: row.parsed.rawDate.toISOString(),
+        processed_at: entry.processedAt,
+        counterparty: row.counterparty,
+        amount: row.amount,
+        detected_type: row.type,
+        status,
+        description: row.description,
+        remarks: row.remarks || null,
+      });
+    }
   };
 
   const approveConsent = () => {
@@ -219,7 +234,7 @@ export default function ImportSMS() {
         creditFrom: row.type === 'income' ? row.counterparty || undefined : undefined,
         debitTo: row.type === 'expense' ? row.counterparty || undefined : undefined,
       });
-      addHistoryEntry(row, 'approved');
+      await addHistoryEntry(row, 'approved');
       setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, saved: true } : r)));
       toast({ title: 'Transaction added', description: `${currency.symbol}${row.amount.toLocaleString()} saved.` });
     } catch (e: any) {
@@ -231,7 +246,9 @@ export default function ImportSMS() {
 
   const ignoreRow = (id: string) => {
     const row = rows.find((item) => item.id === id);
-    if (row) addHistoryEntry(row, 'skipped');
+    if (row) {
+      void addHistoryEntry(row, 'skipped');
+    }
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ignored: true } : r)));
   };
 
