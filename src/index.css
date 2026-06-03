@@ -229,8 +229,19 @@
   inherits: false;
 }
 
+@property --runlight-shift {
+  syntax: '<percentage>';
+  initial-value: 0%;
+  inherits: false;
+}
+
 @keyframes rainbow-spin {
   to { --rainbow-angle: 360deg; }
+}
+
+@keyframes runlight-travel {
+  0% { --runlight-shift: 0%; }
+  100% { --runlight-shift: 100%; }
 }
 
 /* Shared running-light tokens (theme-aware) */
@@ -238,18 +249,15 @@
   --runlight-thickness: 1px;
   --runlight-glow: 8px;
   --runlight-glow-opacity: 0.75;
-  --runlight-duration: 5s;
-  --runlight-gradient: conic-gradient(
-    from var(--rainbow-angle, 0deg),
-    transparent 0deg,
-    #ff3d8b 30deg,
-    #ffb648 60deg,
-    #ffe24b 90deg,
-    #4ade80 120deg,
-    #38bdf8 150deg,
-    #a78bfa 180deg,
-    transparent 220deg,
-    transparent 360deg
+  --runlight-duration: 4.4s;
+  --runlight-gradient: linear-gradient(
+    115deg,
+    transparent calc(var(--runlight-shift) - 18%),
+    hsl(334 100% 62%) calc(var(--runlight-shift) - 10%),
+    hsl(40 100% 64%) calc(var(--runlight-shift) - 4%),
+    hsl(192 100% 62%) var(--runlight-shift),
+    hsl(269 100% 76%) calc(var(--runlight-shift) + 6%),
+    transparent calc(var(--runlight-shift) + 18%)
   );
 }
 
@@ -298,10 +306,10 @@
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    animation: runlight-travel var(--runlight-duration) linear infinite;
     pointer-events: none;
     z-index: 1;
-    will-change: transform;
+    will-change: opacity;
   }
 
   .glass-card::after,
@@ -320,7 +328,7 @@
     mask-composite: exclude;
     filter: blur(var(--runlight-glow));
     opacity: var(--runlight-glow-opacity);
-    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    animation: runlight-travel var(--runlight-duration) linear infinite;
     pointer-events: none;
     z-index: -1;
     will-change: opacity;
@@ -328,7 +336,7 @@
 
   /* Mobile / tablet — cut the expensive blur halo and slow the spin for smoother FPS */
   @media (max-width: 1024px) {
-    :root { --runlight-glow: 4px; --runlight-duration: 6s; }
+    :root { --runlight-glow: 4px; --runlight-duration: 5.8s; }
     .glass-card::after,
     .smoky-glass::after,
     .stat-card::after,
