@@ -195,7 +195,7 @@ export default function Reports() {
       '',
     ];
     
-    const headers = ['Date', 'Type', 'Category', 'Description', 'Credit', 'Debit', 'Balance', 'From/To', 'Remarks'];
+    const headers = ['Date', 'Type', 'Category', 'Description', 'Recurring', 'Credit', 'Debit', 'Balance', 'From/To', 'Remarks'];
     
     let runningBalance = 0;
     const rows = sortedTransactions.map(t => {
@@ -208,6 +208,7 @@ export default function Reports() {
         t.type,
         CATEGORY_INFO[t.category].label,
         t.description,
+        t.isRecurring ? 'Template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'Generated' : ''),
         credit > 0 ? credit.toFixed(2) : '',
         debit > 0 ? debit.toFixed(2) : '',
         runningBalance.toFixed(2),
@@ -250,6 +251,7 @@ export default function Reports() {
         credit,
         debit,
         balance: runningBalance,
+        recurringSource: t.isRecurring ? 'template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'generated-instance' : null),
       };
     });
     
