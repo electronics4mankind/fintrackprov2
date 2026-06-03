@@ -357,7 +357,7 @@ export default function Auth() {
                       <Input
                         id="phone"
                         type="tel"
-                        placeholder="555 000 0000"
+                        placeholder="Enter your mobile number"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="pl-10 bg-white/5 border-white/10 focus:border-primary"
@@ -521,10 +521,6 @@ export default function Auth() {
                 </svg>
                 Continue with Google
               </Button>
-
-              <p className="text-center text-xs text-muted-foreground mt-3">
-                Developed by Safiur Rahaman
-              </p>
             </motion.form>
           </AnimatePresence>
         </div>

@@ -6,7 +6,7 @@ import { toast } from '@/hooks/use-toast';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 export function useRecurringTransactions() {
-  const { transactions, addTransaction, session, formatAmount } = useApp();
+  const { transactions, addTransaction, session, formatAmount, refreshAllUserData } = useApp();
   const { sendRecurringReminder, isEnabled: pushEnabled } = usePushNotifications();
   const processedRef = useRef<Set<string>>(new Set());
   const notifiedRef = useRef<Set<string>>(new Set());
@@ -80,6 +80,7 @@ export function useRecurringTransactions() {
     }
 
     if (addedCount > 0) {
+      await refreshAllUserData();
       toast({
         title: '🔄 Recurring Transactions Processed',
         description: `${addedCount} recurring transaction${addedCount > 1 ? 's have' : ' has'} been added.`,
@@ -87,7 +88,7 @@ export function useRecurringTransactions() {
     }
 
     isProcessingRef.current = false;
-  }, [transactions, addTransaction, session, getNextDueDate]);
+  }, [transactions, addTransaction, session, getNextDueDate, refreshAllUserData]);
 
   // Notify about upcoming recurring transactions (next 24 hours)
   useEffect(() => {

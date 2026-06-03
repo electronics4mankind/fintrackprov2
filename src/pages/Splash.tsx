@@ -174,9 +174,10 @@ export default function Splash() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 2 }}
-        className="absolute bottom-8 text-sm text-muted-foreground"
+        className="absolute bottom-8 text-center text-sm text-muted-foreground"
       >
-        Secure • Private • Powerful
+        Secure • Private • Powerful<br />
+        <span className="text-xs">Developed by Syed Safiur Rahaman</span>
       </motion.p>
     </div>
   );

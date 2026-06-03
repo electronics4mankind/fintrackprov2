@@ -91,6 +91,7 @@ export function BottomNav() {
     if (item.label === 'More') {
       setMenuOpen(true);
     } else {
+      setMenuOpen(false);
       navigate(item.path);
     }
   };
@@ -120,8 +121,10 @@ export function BottomNav() {
         setShowShareSheet(true);
       }
     } catch (err) {
-      if ((err as Error).name !== 'AbortError') {
+      if ((err as Error).name !== 'AbortError' && (err as Error).name !== 'NotAllowedError') {
         console.error('Share failed:', err);
+        setShowShareSheet(true);
+      } else if ((err as Error).name === 'NotAllowedError') {
         setShowShareSheet(true);
       }
     }
@@ -264,7 +267,7 @@ export function BottomNav() {
                     {section.items.map((item) => (
                       <button
                         key={item.path}
-                        onClick={() => { navigate(item.path); setMenuOpen(false); }}
+                  onClick={() => { setMenuOpen(false); navigate(item.path); }}
                         className="w-full flex items-center gap-4 p-4 rounded-2xl bg-muted/50 hover:bg-muted transition-colors text-left"
                       >
                         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
@@ -319,7 +322,10 @@ export function BottomNav() {
                   href={opt.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => setShowShareSheet(false)}
+                  onClick={() => {
+                    setShowShareSheet(false);
+                    setMenuOpen(false);
+                  }}
                   className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
                 >
                   <span className="text-2xl">{opt.icon}</span>

@@ -50,13 +50,9 @@ export function useUnreadNotifications() {
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('notificationsUpdated', handleCustomEvent);
 
-    // Poll every few seconds as backup (for same-tab updates)
-    const interval = setInterval(calculateUnreadCount, 3000);
-
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('notificationsUpdated', handleCustomEvent);
-      clearInterval(interval);
     };
   }, [calculateUnreadCount]);
 

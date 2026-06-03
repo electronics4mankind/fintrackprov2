@@ -93,7 +93,7 @@ export function DataExport() {
 
       // Transactions
       sections.push('=== TRANSACTIONS ===');
-      sections.push('Date,Type,Category,Description,Amount,Remarks,Credit From,Debit To,Is Recurring,Frequency');
+      sections.push('Date,Type,Category,Description,Amount,Remarks,Credit From,Debit To,Is Recurring,Frequency,Recurring Source');
       data.transactions.forEach(t => {
         sections.push([
           format(new Date(t.date), 'yyyy-MM-dd'),
@@ -106,6 +106,7 @@ export function DataExport() {
           t.debit_to || '',
           t.is_recurring ? 'Yes' : 'No',
           t.recurring_frequency || '',
+          t.is_recurring ? 'Template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'Generated instance' : ''),
         ].join(','));
       });
       sections.push('');
