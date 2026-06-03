@@ -22,8 +22,6 @@ import { CategoryBreakdownChart } from '@/components/charts/CategoryBreakdownCha
 import { MonthlyComparisonChart } from '@/components/charts/MonthlyComparisonChart';
 import { UpcomingRecurringWidget } from '@/components/dashboard/UpcomingRecurringWidget';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
-import { useRecurringTransactions } from '@/hooks/useRecurringTransactions';
-import { useRecurringEmailReminders } from '@/hooks/useRecurringEmailReminders';
 import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Transaction } from '@/types';
@@ -60,10 +58,8 @@ export default function Dashboard() {
     return () => clearInterval(i);
   }, []);
   
-  // Initialize hooks for budget alerts, recurring transactions, and email reminders
+  // Initialize hooks for budget alerts
   useBudgetAlerts();
-  useRecurringTransactions();
-  useRecurringEmailReminders();
 
   // Calculate stats for current month
   const monthlyStats = useMemo(() => {
