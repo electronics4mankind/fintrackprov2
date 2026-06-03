@@ -19,6 +19,7 @@ import { CategoryIcon } from '@/components/icons/CategoryIcon';
 import { parseSMS, isLikelyTransactionSMS, ParsedSMS } from '@/lib/smsParser';
 import { toast } from '@/hooks/use-toast';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { supabase } from '@/integrations/supabase/client';
 
 const incomeGroups: { label: string; items: Category[] }[] = [
   { label: 'Income', items: ['salary', 'consultancy', 'freelance', 'investment', 'gift', 'borrowed', 'other'] },
