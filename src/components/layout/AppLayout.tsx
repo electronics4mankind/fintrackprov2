@@ -2,6 +2,8 @@ import { ReactNode } from 'react';
 import { BottomNav } from './BottomNav';
 import { useApp } from '@/contexts/AppContext';
 import { Navigate } from 'react-router-dom';
+import { useRecurringTransactions } from '@/hooks/useRecurringTransactions';
+import { useRecurringEmailReminders } from '@/hooks/useRecurringEmailReminders';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -9,6 +11,9 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const { isAuthenticated } = useApp();
+
+  useRecurringTransactions();
+  useRecurringEmailReminders();
 
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace />;
