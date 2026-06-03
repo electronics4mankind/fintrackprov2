@@ -85,6 +85,34 @@ export default function ImportSMS() {
     }
   }, [session?.user?.id]);
 
+  useEffect(() => {
+    if (!session?.user) return;
+
+    supabase
+      .from('sms_import_history')
+      .select('*')
+      .eq('user_id', session.user.id)
+      .order('processed_at', { ascending: false })
+      .limit(50)
+      .then(({ data }) => {
+        if (!data) return;
+        const nextHistory: ImportHistoryEntry[] = data.map((item) => ({
+          id: item.id,
+          smsId: item.sms_id,
+          processedAt: item.processed_at,
+          messageDate: item.message_date,
+          counterparty: item.counterparty || 'Unknown source',
+          amount: Number(item.amount),
+          detectedType: item.detected_type as 'income' | 'expense',
+          status: item.status as 'approved' | 'skipped',
+          description: item.description,
+          remarks: item.remarks || undefined,
+        }));
+
+        persistHistory(nextHistory);
+      });
+  }, [session?.user]);
+
   // Detect native (Capacitor) runtime
   useEffect(() => {
     (async () => {
