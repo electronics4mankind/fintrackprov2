@@ -13,6 +13,7 @@ import { CURRENCIES, Currency } from '@/types';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { goBackToMore } from '@/lib/navigation';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { EmailNotificationSettings } from '@/components/settings/EmailNotificationSettings';
 import { SecurityOverview } from '@/components/settings/SecurityOverview';
