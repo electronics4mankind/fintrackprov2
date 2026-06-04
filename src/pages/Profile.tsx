@@ -10,6 +10,7 @@ import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 
 export default function Profile() {
   const { user, session } = useApp();
@@ -123,7 +124,7 @@ export default function Profile() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(-1)}
+            onClick={() => goBackToMore(navigate)}
             className="shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />

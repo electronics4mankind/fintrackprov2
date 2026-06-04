@@ -10,6 +10,7 @@ import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 import { format, differenceInDays } from 'date-fns';
 import { ProgressRing } from '@/components/goals/ProgressRing';
 import { MilestoneTracker } from '@/components/goals/MilestoneBadge';
@@ -237,7 +238,7 @@ export default function SavingsGoals() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate(-1)}
+              onClick={() => goBackToMore(navigate)}
               className="shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
