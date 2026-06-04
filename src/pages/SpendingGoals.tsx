@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Target, TrendingDown, TrendingUp, CheckCircle2, AlertCircle, Edit2, Trash2 } from 'lucide-react';
+import { Plus, Target, TrendingDown, TrendingUp, CheckCircle2, AlertCircle, Edit2, Trash2, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
