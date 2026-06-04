@@ -326,7 +326,7 @@
     mask-composite: exclude;
     filter: blur(var(--runlight-glow));
     opacity: var(--runlight-glow-opacity);
-    animation: runlight-travel var(--runlight-duration) linear infinite;
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
     pointer-events: none;
     z-index: -1;
     will-change: opacity;
