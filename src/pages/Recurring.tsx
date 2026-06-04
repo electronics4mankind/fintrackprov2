@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Repeat, Calendar, Trash2, Edit2 } from 'lucide-react';
+import { Plus, Repeat, Calendar, Trash2, Edit2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
@@ -8,6 +8,8 @@ import { useApp } from '@/contexts/AppContext';
 import { CATEGORY_INFO } from '@/types';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 
 export default function Recurring() {
   const { transactions, formatAmount, deleteTransaction } = useApp();
