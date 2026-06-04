@@ -304,7 +304,7 @@
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: runlight-travel var(--runlight-duration) linear infinite;
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
     pointer-events: none;
     z-index: 1;
     will-change: opacity;
