@@ -115,6 +115,15 @@ export default function Settings() {
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => goBackToMore(navigate)}
+            className="shrink-0"
+            aria-label="Back to More"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
           <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center">
             <SettingsIcon className="w-6 h-6" />
           </div>
