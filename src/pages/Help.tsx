@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, MessageCircle, Video, FileText, ExternalLink } fro
 import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 
 const helpSections = [
   {
@@ -58,7 +59,7 @@ export default function Help() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(-1)}
+            onClick={() => goBackToMore(navigate)}
             className="shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />

@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 import { toast } from '@/hooks/use-toast';
 
 export default function Contact() {
@@ -43,7 +44,7 @@ export default function Contact() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(-1)}
+            onClick={() => goBackToMore(navigate)}
             className="shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />

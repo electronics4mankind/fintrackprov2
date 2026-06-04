@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Monitor, Download, Smartphone, Trash2, AlertTriangle, Loader2 } from 'lucide-react';
+import { Settings as SettingsIcon, Globe, User, Shield, LogOut, ChevronRight, Check, Moon, Sun, Monitor, Download, Smartphone, Trash2, AlertTriangle, Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -13,6 +13,7 @@ import { CURRENCIES, Currency } from '@/types';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { goBackToMore } from '@/lib/navigation';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { EmailNotificationSettings } from '@/components/settings/EmailNotificationSettings';
 import { SecurityOverview } from '@/components/settings/SecurityOverview';
@@ -114,6 +115,15 @@ export default function Settings() {
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => goBackToMore(navigate)}
+            className="shrink-0"
+            aria-label="Back to More"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
           <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center">
             <SettingsIcon className="w-6 h-6" />
           </div>

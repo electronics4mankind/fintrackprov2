@@ -239,25 +239,23 @@
   to { --rainbow-angle: 360deg; }
 }
 
-@keyframes runlight-travel {
-  0% { --runlight-shift: 0%; }
-  100% { --runlight-shift: 100%; }
-}
-
 /* Shared running-light tokens (theme-aware) */
 :root {
-  --runlight-thickness: 1px;
-  --runlight-glow: 8px;
-  --runlight-glow-opacity: 0.75;
-  --runlight-duration: 4.4s;
-  --runlight-gradient: linear-gradient(
-    115deg,
-    transparent calc(var(--runlight-shift) - 18%),
-    hsl(334 100% 62%) calc(var(--runlight-shift) - 10%),
-    hsl(40 100% 64%) calc(var(--runlight-shift) - 4%),
-    hsl(192 100% 62%) var(--runlight-shift),
-    hsl(269 100% 76%) calc(var(--runlight-shift) + 6%),
-    transparent calc(var(--runlight-shift) + 18%)
+  --runlight-thickness: 1.5px;
+  --runlight-glow: 10px;
+  --runlight-glow-opacity: 0.85;
+  --runlight-duration: 3.6s;
+  /* Conic gradient — a single rainbow comet that travels the full perimeter */
+  --runlight-gradient: conic-gradient(
+    from var(--rainbow-angle),
+    transparent 0deg,
+    hsl(334 100% 62% / 0.95) 14deg,
+    hsl(40 100% 64% / 1) 30deg,
+    hsl(160 100% 60% / 1) 46deg,
+    hsl(192 100% 62% / 1) 62deg,
+    hsl(269 100% 76% / 0.95) 78deg,
+    transparent 95deg,
+    transparent 360deg
   );
 }
 
@@ -306,7 +304,7 @@
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: runlight-travel var(--runlight-duration) linear infinite;
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
     pointer-events: none;
     z-index: 1;
     will-change: opacity;
@@ -328,7 +326,7 @@
     mask-composite: exclude;
     filter: blur(var(--runlight-glow));
     opacity: var(--runlight-glow-opacity);
-    animation: runlight-travel var(--runlight-duration) linear infinite;
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
     pointer-events: none;
     z-index: -1;
     will-change: opacity;
@@ -412,6 +410,44 @@
 
   .splash-gradient {
     background: radial-gradient(ellipse at center, hsl(160 84% 39% / 0.15) 0%, transparent 70%);
+  }
+
+  /* Extra smoky glass layers for the splash screen */
+  .splash-smoke {
+    background:
+      radial-gradient(60% 50% at 20% 30%, hsl(269 100% 76% / 0.18), transparent 60%),
+      radial-gradient(50% 60% at 80% 70%, hsl(192 100% 62% / 0.18), transparent 60%),
+      radial-gradient(70% 60% at 50% 100%, hsl(334 100% 62% / 0.14), transparent 60%);
+    filter: blur(40px);
+  }
+
+  .splash-glass {
+    @apply relative overflow-hidden rounded-3xl border border-white/10 shadow-2xl;
+    background: linear-gradient(145deg, hsl(var(--card) / 0.55), hsl(var(--card) / 0.25));
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+  }
+
+  /* Rainbow running-light ring for the profile avatar */
+  .avatar-rainbow-ring {
+    position: relative;
+    isolation: isolate;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--runlight-gradient);
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
+  }
+  .avatar-rainbow-ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    background: var(--runlight-gradient);
+    filter: blur(var(--runlight-glow));
+    opacity: var(--runlight-glow-opacity);
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    z-index: -1;
+    pointer-events: none;
   }
 }
 

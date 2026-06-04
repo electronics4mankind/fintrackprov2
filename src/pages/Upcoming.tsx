@@ -23,6 +23,7 @@ import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 import { format, isPast, isToday } from 'date-fns';
 import { CATEGORY_INFO, Category } from '@/types';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
@@ -216,7 +217,7 @@ export default function Upcoming() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0">
+            <Button variant="ghost" size="icon" onClick={() => goBackToMore(navigate)} className="shrink-0">
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>

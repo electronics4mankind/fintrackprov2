@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 import { motion } from 'framer-motion';
 import { ArrowLeft, MessageSquare, RefreshCw, Smartphone, AlertCircle, CheckCircle2, TrendingUp, TrendingDown, Calendar, History, PencilLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -289,7 +290,7 @@ export default function ImportSMS() {
     <AppLayout>
       <div className="min-h-screen pb-24">
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border px-4 py-3 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <Button variant="ghost" size="icon" onClick={() => goBackToMore(navigate)}>
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="flex-1">

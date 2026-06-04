@@ -1,11 +1,15 @@
 import { motion } from 'framer-motion';
-import { Sparkles, TrendingUp, TrendingDown, AlertTriangle, Lightbulb, BarChart2 } from 'lucide-react';
+import { Sparkles, TrendingUp, TrendingDown, AlertTriangle, Lightbulb, BarChart2, ArrowLeft } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useApp } from '@/contexts/AppContext';
 import { cn } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
+import { Button } from '@/components/ui/button';
 
 export default function Insights() {
   const { insights, transactions, formatAmount } = useApp();
+  const navigate = useNavigate();
 
   // Calculate some basic insights
   const totalIncome = transactions
@@ -42,6 +46,9 @@ export default function Insights() {
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => goBackToMore(navigate)} className="shrink-0" aria-label="Back to More">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
             <Sparkles className="w-6 h-6 text-primary-foreground" />
           </div>

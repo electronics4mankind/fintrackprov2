@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Repeat, Calendar, Trash2, Edit2 } from 'lucide-react';
+import { Plus, Repeat, Calendar, Trash2, Edit2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
@@ -8,9 +8,12 @@ import { useApp } from '@/contexts/AppContext';
 import { CATEGORY_INFO } from '@/types';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 
 export default function Recurring() {
   const { transactions, formatAmount, deleteTransaction } = useApp();
+  const navigate = useNavigate();
   
   const recurringTransactions = transactions.filter(t => t.isRecurring);
 
@@ -30,6 +33,9 @@ export default function Recurring() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => goBackToMore(navigate)} className="shrink-0" aria-label="Back to More">
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
             <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center">
               <Repeat className="w-6 h-6 text-primary" />
             </div>

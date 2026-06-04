@@ -10,6 +10,7 @@ import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
 
 export default function Profile() {
   const { user, session } = useApp();
@@ -123,7 +124,7 @@ export default function Profile() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(-1)}
+            onClick={() => goBackToMore(navigate)}
             className="shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -141,12 +142,14 @@ export default function Profile() {
           className="flex flex-col items-center"
         >
           <div className="relative mb-4">
-            <Avatar className="w-24 h-24 border-2 border-primary/30">
-              {avatarUrl && <AvatarImage src={avatarUrl} alt={formData.name} />}
-              <AvatarFallback className="bg-primary/20 text-4xl font-display font-bold text-primary">
-                {formData.name?.charAt(0).toUpperCase() || 'U'}
-              </AvatarFallback>
-            </Avatar>
+            <div className="avatar-rainbow-ring">
+              <Avatar className="w-24 h-24 border-2 border-background">
+                {avatarUrl && <AvatarImage src={avatarUrl} alt={formData.name} />}
+                <AvatarFallback className="bg-primary/20 text-4xl font-display font-bold text-primary">
+                  {formData.name?.charAt(0).toUpperCase() || 'U'}
+                </AvatarFallback>
+              </Avatar>
+            </div>
             <label
               htmlFor="avatar-upload"
               className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer shadow-lg hover:scale-110 transition-transform"
