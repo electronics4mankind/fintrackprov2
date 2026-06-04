@@ -130,7 +130,7 @@ export default function Splash() {
               />
             </div>
 
-            <div className="text-center">
+            <div className="splash-glass px-8 py-5 text-center">
               <h1 className="text-3xl sm:text-4xl font-display font-bold gradient-text mb-2">
                 FinTrack
               </h1>
