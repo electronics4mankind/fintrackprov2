@@ -411,6 +411,44 @@
   .splash-gradient {
     background: radial-gradient(ellipse at center, hsl(160 84% 39% / 0.15) 0%, transparent 70%);
   }
+
+  /* Extra smoky glass layers for the splash screen */
+  .splash-smoke {
+    background:
+      radial-gradient(60% 50% at 20% 30%, hsl(269 100% 76% / 0.18), transparent 60%),
+      radial-gradient(50% 60% at 80% 70%, hsl(192 100% 62% / 0.18), transparent 60%),
+      radial-gradient(70% 60% at 50% 100%, hsl(334 100% 62% / 0.14), transparent 60%);
+    filter: blur(40px);
+  }
+
+  .splash-glass {
+    @apply relative overflow-hidden rounded-3xl border border-white/10 shadow-2xl;
+    background: linear-gradient(145deg, hsl(var(--card) / 0.55), hsl(var(--card) / 0.25));
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+  }
+
+  /* Rainbow running-light ring for the profile avatar */
+  .avatar-rainbow-ring {
+    position: relative;
+    isolation: isolate;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--runlight-gradient);
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
+  }
+  .avatar-rainbow-ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    background: var(--runlight-gradient);
+    filter: blur(var(--runlight-glow));
+    opacity: var(--runlight-glow-opacity);
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    z-index: -1;
+    pointer-events: none;
+  }
 }
 
 @layer utilities {
