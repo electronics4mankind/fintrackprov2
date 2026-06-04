@@ -13,6 +13,7 @@ import { goBackToMore } from '@/lib/navigation';
 
 export default function Recurring() {
   const { transactions, formatAmount, deleteTransaction } = useApp();
+  const navigate = useNavigate();
   
   const recurringTransactions = transactions.filter(t => t.isRecurring);
 
