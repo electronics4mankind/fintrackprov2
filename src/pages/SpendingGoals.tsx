@@ -31,6 +31,7 @@ interface SpendingGoal {
 
 export default function SpendingGoals() {
   const { transactions, formatAmount, user } = useApp();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SpendingGoal | null>(null);
