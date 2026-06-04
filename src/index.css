@@ -239,25 +239,23 @@
   to { --rainbow-angle: 360deg; }
 }
 
-@keyframes runlight-travel {
-  0% { --runlight-shift: 0%; }
-  100% { --runlight-shift: 100%; }
-}
-
 /* Shared running-light tokens (theme-aware) */
 :root {
-  --runlight-thickness: 1px;
-  --runlight-glow: 8px;
-  --runlight-glow-opacity: 0.75;
-  --runlight-duration: 4.4s;
-  --runlight-gradient: linear-gradient(
-    115deg,
-    transparent calc(var(--runlight-shift) - 18%),
-    hsl(334 100% 62%) calc(var(--runlight-shift) - 10%),
-    hsl(40 100% 64%) calc(var(--runlight-shift) - 4%),
-    hsl(192 100% 62%) var(--runlight-shift),
-    hsl(269 100% 76%) calc(var(--runlight-shift) + 6%),
-    transparent calc(var(--runlight-shift) + 18%)
+  --runlight-thickness: 1.5px;
+  --runlight-glow: 10px;
+  --runlight-glow-opacity: 0.85;
+  --runlight-duration: 3.6s;
+  /* Conic gradient — a single rainbow comet that travels the full perimeter */
+  --runlight-gradient: conic-gradient(
+    from var(--rainbow-angle),
+    transparent 0deg,
+    hsl(334 100% 62% / 0.95) 14deg,
+    hsl(40 100% 64% / 1) 30deg,
+    hsl(160 100% 60% / 1) 46deg,
+    hsl(192 100% 62% / 1) 62deg,
+    hsl(269 100% 76% / 0.95) 78deg,
+    transparent 95deg,
+    transparent 360deg
   );
 }
 
