@@ -1,11 +1,15 @@
 import { motion } from 'framer-motion';
-import { Sparkles, TrendingUp, TrendingDown, AlertTriangle, Lightbulb, BarChart2 } from 'lucide-react';
+import { Sparkles, TrendingUp, TrendingDown, AlertTriangle, Lightbulb, BarChart2, ArrowLeft } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useApp } from '@/contexts/AppContext';
 import { cn } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
+import { goBackToMore } from '@/lib/navigation';
+import { Button } from '@/components/ui/button';
 
 export default function Insights() {
   const { insights, transactions, formatAmount } = useApp();
+  const navigate = useNavigate();
 
   // Calculate some basic insights
   const totalIncome = transactions
