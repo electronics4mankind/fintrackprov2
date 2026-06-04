@@ -88,6 +88,11 @@ export function BottomNav() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { unreadCount } = useUnreadNotifications();
 
+  // Reopen the More sheet when returning from a sub-page via goBackToMore()
+  useEffect(() => {
+    if (consumeMoreFlag()) setMenuOpen(true);
+  }, [location.pathname]);
+
   const handleNavClick = (item: NavItem) => {
     if (item.label === 'More') {
       setMenuOpen(true);
