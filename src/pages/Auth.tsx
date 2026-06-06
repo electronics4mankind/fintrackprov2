@@ -274,7 +274,7 @@ export default function Auth() {
         </div>
 
         {/* Auth Card */}
-        <div className="glass-card p-5 sm:p-6">
+        <div className="glass-card auth-shell p-5 sm:p-6">
           {/* Mode Toggle */}
           <div className="flex gap-2 mb-6 p-1 bg-white/5 rounded-xl">
             <button
