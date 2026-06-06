@@ -223,71 +223,66 @@
   }
 }
 
-@property --rainbow-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@property --runlight-shift {
-  syntax: '<percentage>';
-  initial-value: 0%;
-  inherits: false;
+@keyframes runlight-rotate {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
 @keyframes rainbow-spin {
-  to { --rainbow-angle: 360deg; }
+  to { transform: rotate(360deg); }
 }
 
 /* Shared running-light tokens (theme-aware) */
 :root {
   --runlight-thickness: 1.5px;
-  --runlight-glow: 10px;
-  --runlight-glow-opacity: 0.85;
-  --runlight-duration: 3.6s;
-  /* Conic gradient — a single rainbow comet that travels the full perimeter */
+  --runlight-duration: 3.2s;
+  --runlight-card-bg: hsl(var(--card) / 0.78);
   --runlight-gradient: conic-gradient(
-    from var(--rainbow-angle),
+    from 0deg,
     transparent 0deg,
-    hsl(334 100% 62% / 0.95) 14deg,
-    hsl(40 100% 64% / 1) 30deg,
-    hsl(160 100% 60% / 1) 46deg,
-    hsl(192 100% 62% / 1) 62deg,
-    hsl(269 100% 76% / 0.95) 78deg,
-    transparent 95deg,
+    hsl(334 100% 62%) 18deg,
+    hsl(40 100% 64%) 36deg,
+    hsl(160 100% 60%) 54deg,
+    hsl(192 100% 62%) 72deg,
+    hsl(269 100% 76%) 90deg,
+    transparent 110deg,
     transparent 360deg
   );
 }
 
-.light {
-  /* Slightly stronger glow to keep contrast against bright surfaces */
-  --runlight-glow: 10px;
-  --runlight-glow-opacity: 0.55;
-}
-
-.dark {
-  --runlight-glow: 8px;
-  --runlight-glow-opacity: 0.8;
-}
+.light { --runlight-card-bg: hsl(var(--card) / 0.85); }
+.dark  { --runlight-card-bg: hsl(var(--card) / 0.72); }
 
 @layer components {
   .glass-card {
-    @apply relative bg-card/70 backdrop-blur-xl border border-border/40 rounded-2xl shadow-xl;
-    background-image: linear-gradient(145deg, hsl(var(--card) / 0.9), hsl(var(--card) / 0.6));
+    @apply relative backdrop-blur-2xl border border-border/30 rounded-2xl shadow-2xl;
+    background:
+      linear-gradient(145deg, hsl(var(--card) / 0.85), hsl(var(--card) / 0.55)),
+      radial-gradient(120% 80% at 0% 0%, hsl(var(--primary) / 0.10), transparent 60%),
+      radial-gradient(120% 80% at 100% 100%, hsl(var(--accent) / 0.10), transparent 60%);
+    backdrop-filter: blur(28px) saturate(1.4);
+    -webkit-backdrop-filter: blur(28px) saturate(1.4);
   }
 
   .smoky-glass {
-    @apply relative overflow-hidden bg-card/70 backdrop-blur-xl border border-border/40 rounded-2xl shadow-xl;
-    background-image: linear-gradient(145deg, hsl(var(--card) / 0.9), hsl(var(--card) / 0.6));
+    @apply relative overflow-hidden backdrop-blur-2xl border border-border/30 rounded-2xl shadow-2xl;
+    background:
+      linear-gradient(145deg, hsl(var(--card) / 0.85), hsl(var(--card) / 0.55)),
+      radial-gradient(120% 80% at 0% 0%, hsl(var(--primary) / 0.12), transparent 60%),
+      radial-gradient(120% 80% at 100% 100%, hsl(var(--accent) / 0.12), transparent 60%);
+    backdrop-filter: blur(28px) saturate(1.4);
+    -webkit-backdrop-filter: blur(28px) saturate(1.4);
   }
 
-  /* Auto-apply running rainbow border to all card surfaces (shadcn Card included) */
+  /* Running rainbow border — guaranteed clockwise rotation
+     using an oversized rotating gradient disc + inner cover. */
   .glass-card,
   .smoky-glass,
   .stat-card,
   .runlight-card {
     position: relative;
     isolation: isolate;
+    overflow: hidden;
+    border-color: transparent !important;
   }
 
   .glass-card::before,
@@ -296,18 +291,16 @@
   .runlight-card::before {
     content: '';
     position: absolute;
-    inset: 0;
-    padding: var(--runlight-thickness);
-    border-radius: inherit;
+    left: 50%;
+    top: 50%;
+    width: 220%;
+    aspect-ratio: 1 / 1;
+    transform: translate(-50%, -50%);
     background: var(--runlight-gradient);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    animation: runlight-rotate var(--runlight-duration) linear infinite;
     pointer-events: none;
-    z-index: 1;
-    will-change: opacity;
+    z-index: -2;
+    will-change: transform;
   }
 
   .glass-card::after,
@@ -316,43 +309,37 @@
   .runlight-card::after {
     content: '';
     position: absolute;
-    inset: -2px;
+    inset: var(--runlight-thickness);
     border-radius: inherit;
-    padding: 2px;
-    background: var(--runlight-gradient);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    filter: blur(var(--runlight-glow));
-    opacity: var(--runlight-glow-opacity);
-    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    background: var(--runlight-card-bg);
+    backdrop-filter: blur(24px) saturate(1.35);
+    -webkit-backdrop-filter: blur(24px) saturate(1.35);
     pointer-events: none;
     z-index: -1;
-    will-change: opacity;
   }
 
-  /* Mobile / tablet — cut the expensive blur halo and slow the spin for smoother FPS */
   @media (max-width: 1024px) {
-    :root { --runlight-glow: 4px; --runlight-duration: 5.8s; }
-    .glass-card::after,
-    .smoky-glass::after,
-    .stat-card::after,
-    .runlight-card::after {
-      opacity: 0.45;
-    }
+    :root { --runlight-duration: 4.4s; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .glass-card::before,
     .smoky-glass::before,
     .stat-card::before,
-    .runlight-card::before,
-    .glass-card::after,
-    .smoky-glass::after,
-    .stat-card::after,
-    .runlight-card::after { animation: none; }
+    .runlight-card::before { animation: none; }
   }
+
+  /* ----- Auth page polish: pill-shaped fields & buttons, ~20% shorter ----- */
+  .auth-shell input,
+  .auth-shell [role="combobox"] {
+    border-radius: 9999px !important;
+    height: 2rem !important;
+  }
+  .auth-shell .auth-cta {
+    border-radius: 9999px !important;
+    height: 2rem !important;
+  }
+
 
   /* Standalone modifier (kept for backwards compat) */
   .rainbow-border {
