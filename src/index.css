@@ -421,21 +421,22 @@
     isolation: isolate;
     padding: 3px;
     border-radius: 9999px;
-    background: var(--runlight-gradient);
-    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    overflow: hidden;
   }
-  .avatar-rainbow-ring::after {
+  .avatar-rainbow-ring::before {
     content: '';
     position: absolute;
-    inset: -4px;
-    border-radius: 9999px;
+    left: 50%;
+    top: 50%;
+    width: 220%;
+    aspect-ratio: 1 / 1;
+    transform: translate(-50%, -50%);
     background: var(--runlight-gradient);
-    filter: blur(var(--runlight-glow));
-    opacity: var(--runlight-glow-opacity);
-    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    animation: runlight-rotate var(--runlight-duration) linear infinite;
     z-index: -1;
     pointer-events: none;
   }
+
 }
 
 @layer utilities {
