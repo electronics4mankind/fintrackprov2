@@ -274,7 +274,7 @@ export default function Auth() {
         </div>
 
         {/* Auth Card */}
-        <div className="glass-card p-5 sm:p-6">
+        <div className="glass-card auth-shell p-5 sm:p-6">
           {/* Mode Toggle */}
           <div className="flex gap-2 mb-6 p-1 bg-white/5 rounded-xl">
             <button
@@ -456,7 +456,7 @@ export default function Auth() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm"
+                className="auth-cta w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm"
               >
                 {isSubmitting ? (
                   <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
@@ -480,7 +480,7 @@ export default function Auth() {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full h-10 border-white/10 hover:bg-white/5 text-sm"
+                className="auth-cta w-full border-white/10 hover:bg-white/5 text-sm"
                 onClick={async () => {
                   try {
                     const result = await lovable.auth.signInWithOAuth("google", {
