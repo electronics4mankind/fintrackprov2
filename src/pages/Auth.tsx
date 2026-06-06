@@ -456,7 +456,7 @@ export default function Auth() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm"
+                className="auth-cta w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm"
               >
                 {isSubmitting ? (
                   <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
