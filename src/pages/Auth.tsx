@@ -480,7 +480,7 @@ export default function Auth() {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full h-10 border-white/10 hover:bg-white/5 text-sm"
+                className="auth-cta w-full border-white/10 hover:bg-white/5 text-sm"
                 onClick={async () => {
                   try {
                     const result = await lovable.auth.signInWithOAuth("google", {
