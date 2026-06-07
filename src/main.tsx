@@ -2,6 +2,12 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { purgePersistedAuth } from "./lib/authStorage";
+import { applyRunlights } from "./lib/runlights";
+import { recordPurge } from "./lib/purgeLog";
+
+// Apply rainbow running-light preference as early as possible so it takes
+// effect before the first paint.
+applyRunlights();
 
 // Always start the app with a clean, blank state on cold start.
 // If this browser tab has no in-memory session marker, purge any persisted
@@ -12,44 +18,26 @@ import { purgePersistedAuth } from "./lib/authStorage";
     const COLD_START_KEY = "app:tab-session";
     const alreadyWarm = sessionStorage.getItem(COLD_START_KEY);
     if (!alreadyWarm) {
-      purgePersistedAuth();
+      purgePersistedAuth("cold-start", "fresh tab / app restart");
       sessionStorage.setItem(COLD_START_KEY, "1");
-
-      // Dev-only sanity check: confirm no leftover auth/profile data is
-      // visible after the purge, so the app reliably renders Splash → Auth.
-      if (import.meta.env.DEV) {
-        const leftovers: string[] = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (!key) continue;
-          if (
-            key.startsWith("sb-") ||
-            key.startsWith("supabase.") ||
-            key.startsWith("app:user") ||
-            key.startsWith("app:profile") ||
-            key === "user" ||
-            key === "profile"
-          ) {
-            leftovers.push(key);
-          }
-        }
-        if (leftovers.length > 0) {
-          // eslint-disable-next-line no-console
-          console.warn(
-            "[blank-start-check] Leftover auth/profile keys after purge:",
-            leftovers
-          );
-        } else {
-          // eslint-disable-next-line no-console
-          console.info(
-            "[blank-start-check] OK — cold start is blank, Splash → Auth will render."
-          );
-        }
-      }
+    } else {
+      recordPurge("cold-start", "warm tab — skipped purge", []);
     }
   } catch {
     // ignore storage access errors (private mode, etc.)
   }
 })();
 
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+root.render(<App />);
+
+// Mount the dev-only purge status panel so developers can verify cache
+// wipes for restart / session-expiry / logout flows in real time.
+if (import.meta.env.DEV) {
+  import("./components/dev/PurgeStatusLog").then(({ PurgeStatusLog }) => {
+    const host = document.createElement("div");
+    host.id = "purge-log-host";
+    document.body.appendChild(host);
+    createRoot(host).render(<PurgeStatusLog />);
+  });
+}

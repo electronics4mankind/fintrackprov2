@@ -19,6 +19,8 @@ import { EmailNotificationSettings } from '@/components/settings/EmailNotificati
 import { SecurityOverview } from '@/components/settings/SecurityOverview';
 import { DataExport } from '@/components/settings/DataExport';
 import { SessionManagement } from '@/components/settings/SessionManagement';
+import { RunlightToggle } from '@/components/settings/RunlightToggle';
+import { LogoutConfirmDialog } from '@/components/auth/LogoutConfirmDialog';
 
 export default function Settings() {
   const { user, session, currency, setCurrency, logout, refreshTransactions } = useApp();
@@ -28,6 +30,7 @@ export default function Settings() {
   const [showMasterDeleteModal, setShowMasterDeleteModal] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [isDeletingAll, setIsDeletingAll] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleMasterDelete = async () => {
     if (!session?.user || confirmText.trim().toUpperCase() !== 'DELETE') return;
@@ -71,8 +74,7 @@ export default function Settings() {
   };
 
   const handleLogout = () => {
-    logout();
-    navigate('/auth');
+    setShowLogoutConfirm(true);
   };
 
   const settingsSections = [
@@ -205,6 +207,18 @@ export default function Settings() {
           <h2 className="text-sm font-medium text-muted-foreground mb-3">Email Notifications</h2>
           <div className="glass-card p-4">
             <EmailNotificationSettings />
+          </div>
+        </motion.div>
+
+        {/* Appearance */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45 }}
+        >
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">Appearance</h2>
+          <div className="glass-card p-4">
+            <RunlightToggle />
           </div>
         </motion.div>
 
@@ -444,6 +458,7 @@ export default function Settings() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <LogoutConfirmDialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm} />
     </AppLayout>
   );
 }
