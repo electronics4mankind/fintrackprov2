@@ -273,8 +273,8 @@
     -webkit-backdrop-filter: blur(28px) saturate(1.4);
   }
 
-  /* Running rainbow border — confined to the border ring via an
-     opaque inner cover so the rainbow comet only shows on the edge. */
+  /* Running rainbow border — strictly confined to the border ring via an
+     opaque inner cover that fully masks the rotating conic gradient. */
   .glass-card,
   .smoky-glass,
   .stat-card,
@@ -293,7 +293,7 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 220%;
+    width: 240%;
     aspect-ratio: 1 / 1;
     transform: translate(-50%, -50%);
     background: var(--runlight-gradient);
@@ -303,6 +303,8 @@
     will-change: transform;
   }
 
+  /* Opaque inner cover hides the gradient everywhere except the thin
+     perimeter ring — prevents any bleed into the card body. */
   .glass-card::after,
   .smoky-glass::after,
   .stat-card::after,
@@ -312,6 +314,7 @@
     inset: var(--runlight-thickness);
     border-radius: inherit;
     background: var(--runlight-card-bg);
+    box-shadow: 0 0 0 1px var(--runlight-card-bg);
     pointer-events: none;
     z-index: 1;
   }
@@ -324,6 +327,26 @@
     position: relative;
     z-index: 2;
   }
+
+  /* Global off-switch for the rainbow running borders */
+  html[data-runlights="off"] .glass-card::before,
+  html[data-runlights="off"] .smoky-glass::before,
+  html[data-runlights="off"] .stat-card::before,
+  html[data-runlights="off"] .runlight-card::before,
+  html[data-runlights="off"] .glass-card::after,
+  html[data-runlights="off"] .smoky-glass::after,
+  html[data-runlights="off"] .stat-card::after,
+  html[data-runlights="off"] .runlight-card::after,
+  html[data-runlights="off"] .avatar-rainbow-ring::before {
+    display: none !important;
+  }
+  html[data-runlights="off"] .glass-card,
+  html[data-runlights="off"] .smoky-glass,
+  html[data-runlights="off"] .stat-card,
+  html[data-runlights="off"] .runlight-card {
+    border-color: hsl(var(--border) / 0.3) !important;
+  }
+
 
   @media (max-width: 1024px) {
     :root { --runlight-duration: 8.8s; }
