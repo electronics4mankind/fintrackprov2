@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { Transaction, Budget, User, Currency, CURRENCIES, AIInsight } from '@/types';
 import { supabase } from '@/integrations/supabase/client';
 import { Session } from '@supabase/supabase-js';
-import { purgePersistedAuth } from '@/lib/authStorage';
+import { purgePersistedAuth, handleSessionExpired } from '@/lib/authStorage';
 
 interface AppContextType {
   user: User | null;
@@ -80,12 +80,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setBudgets([]);
         // Session expired / signed out → purge any cached auth & profile
         // data and bounce back to splash so the app starts clean.
-        if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED' && !session) {
-          purgePersistedAuth();
-          if (typeof window !== 'undefined' &&
-              !['/', '/auth', '/forgot-password', '/reset-password'].includes(window.location.pathname)) {
-            window.location.replace('/');
-          }
+        if (event === 'SIGNED_OUT') {
+          handleSessionExpired(`auth event: ${event}`);
+        } else if (event === 'TOKEN_REFRESHED' && !session) {
+          handleSessionExpired('token refresh failed');
         }
       }
     });
@@ -274,7 +272,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setTransactions([]);
     setBudgets([]);
-    purgePersistedAuth();
+    purgePersistedAuth('logout', 'user-initiated logout');
     if (typeof window !== 'undefined') {
       window.location.replace('/');
     }
