@@ -458,6 +458,7 @@ export default function Settings() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <LogoutConfirmDialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm} />
     </AppLayout>
   );
 }
