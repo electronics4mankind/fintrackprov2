@@ -210,6 +210,18 @@ export default function Settings() {
           </div>
         </motion.div>
 
+        {/* Appearance */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45 }}
+        >
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">Appearance</h2>
+          <div className="glass-card p-4">
+            <RunlightToggle />
+          </div>
+        </motion.div>
+
         {/* Security Section */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
