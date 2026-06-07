@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LineChart, Line } from 'recharts';
 import { useApp } from '@/contexts/AppContext';
-import { format, subWeeks, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, isWithinInterval, eachWeekOfInterval, eachMonthOfInterval } from 'date-fns';
+import { format, subWeeks, subMonths, subYears, endOfWeek, endOfMonth, endOfYear, isWithinInterval, eachWeekOfInterval, eachMonthOfInterval, eachYearOfInterval } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, BarChart2 } from 'lucide-react';
 
-type ViewMode = 'weekly' | 'monthly';
+type ViewMode = 'weekly' | 'monthly' | 'yearly';
 type ChartType = 'bar' | 'line';
 
 export function SpendingTrendsChart() {
@@ -41,7 +41,7 @@ export function SpendingTrendsChart() {
           net: income - expense,
         };
       });
-    } else {
+    } else if (viewMode === 'monthly') {
       const months = eachMonthOfInterval({
         start: subMonths(now, 5),
         end: now
@@ -60,6 +60,31 @@ export function SpendingTrendsChart() {
 
         return {
           name: format(monthStart, 'MMM yyyy'),
+          income,
+          expense,
+          net: income - expense,
+        };
+      });
+    } else {
+      // yearly
+      const years = eachYearOfInterval({
+        start: subYears(now, 4),
+        end: now,
+      });
+
+      return years.map(yearStart => {
+        const yearEnd = endOfYear(yearStart);
+
+        const income = transactions
+          .filter(t => t.type === 'income' && isWithinInterval(new Date(t.date), { start: yearStart, end: yearEnd }))
+          .reduce((sum, t) => sum + t.amount, 0);
+
+        const expense = transactions
+          .filter(t => t.type === 'expense' && isWithinInterval(new Date(t.date), { start: yearStart, end: yearEnd }))
+          .reduce((sum, t) => sum + t.amount, 0);
+
+        return {
+          name: format(yearStart, 'yyyy'),
           income,
           expense,
           net: income - expense,
@@ -112,6 +137,14 @@ export function SpendingTrendsChart() {
               className={viewMode === 'monthly' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
             >
               Monthly
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setViewMode('yearly')}
+              className={viewMode === 'yearly' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
+            >
+              Yearly
             </Button>
           </div>
           <Button
