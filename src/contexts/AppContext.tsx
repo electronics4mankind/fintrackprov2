@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { Transaction, Budget, User, Currency, CURRENCIES, AIInsight } from '@/types';
 import { supabase } from '@/integrations/supabase/client';
 import { Session } from '@supabase/supabase-js';
+import { purgePersistedAuth } from '@/lib/authStorage';
 
 interface AppContextType {
   user: User | null;
@@ -68,13 +69,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Initialize auth state
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       if (session?.user) {
         setUser(buildUserFromSession(session.user));
         setTimeout(() => loadUserProfile(session.user.id), 0);
       } else {
         setUser(null);
+        setTransactions([]);
+        setBudgets([]);
+        // Session expired / signed out → purge any cached auth & profile
+        // data and bounce back to splash so the app starts clean.
+        if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED' && !session) {
+          purgePersistedAuth();
+          if (typeof window !== 'undefined' &&
+              !['/', '/auth', '/forgot-password', '/reset-password'].includes(window.location.pathname)) {
+            window.location.replace('/');
+          }
+        }
       }
     });
 
@@ -91,6 +103,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, []);
+
 
   // Load transactions when user changes
   useEffect(() => {
@@ -252,11 +265,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      /* ignore – we still clear local state below */
+    }
     setUser(null);
     setSession(null);
     setTransactions([]);
     setBudgets([]);
+    purgePersistedAuth();
+    if (typeof window !== 'undefined') {
+      window.location.replace('/');
+    }
   };
 
   const addTransaction = async (transaction: Omit<Transaction, 'id'>) => {

@@ -234,8 +234,8 @@
 /* Shared running-light tokens (theme-aware) */
 :root {
   --runlight-thickness: 1.5px;
-  --runlight-duration: 3.2s;
-  --runlight-card-bg: hsl(var(--card) / 0.78);
+  --runlight-duration: 6.4s;
+  --runlight-card-bg: hsl(var(--card));
   --runlight-gradient: conic-gradient(
     from 0deg,
     transparent 0deg,
@@ -249,8 +249,8 @@
   );
 }
 
-.light { --runlight-card-bg: hsl(var(--card) / 0.85); }
-.dark  { --runlight-card-bg: hsl(var(--card) / 0.72); }
+.light { --runlight-card-bg: hsl(var(--card)); }
+.dark  { --runlight-card-bg: hsl(var(--card)); }
 
 @layer components {
   .glass-card {
@@ -273,8 +273,8 @@
     -webkit-backdrop-filter: blur(28px) saturate(1.4);
   }
 
-  /* Running rainbow border — guaranteed clockwise rotation
-     using an oversized rotating gradient disc + inner cover. */
+  /* Running rainbow border — confined to the border ring via an
+     opaque inner cover so the rainbow comet only shows on the edge. */
   .glass-card,
   .smoky-glass,
   .stat-card,
@@ -299,7 +299,7 @@
     background: var(--runlight-gradient);
     animation: runlight-rotate var(--runlight-duration) linear infinite;
     pointer-events: none;
-    z-index: -2;
+    z-index: 0;
     will-change: transform;
   }
 
@@ -312,14 +312,21 @@
     inset: var(--runlight-thickness);
     border-radius: inherit;
     background: var(--runlight-card-bg);
-    backdrop-filter: blur(24px) saturate(1.35);
-    -webkit-backdrop-filter: blur(24px) saturate(1.35);
     pointer-events: none;
-    z-index: -1;
+    z-index: 1;
+  }
+
+  /* Card children render above the opaque inner cover */
+  .glass-card > *,
+  .smoky-glass > *,
+  .stat-card > *,
+  .runlight-card > * {
+    position: relative;
+    z-index: 2;
   }
 
   @media (max-width: 1024px) {
-    :root { --runlight-duration: 4.4s; }
+    :root { --runlight-duration: 8.8s; }
   }
 
   @media (prefers-reduced-motion: reduce) {
