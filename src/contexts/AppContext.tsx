@@ -265,11 +265,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      /* ignore – we still clear local state below */
+    }
     setUser(null);
     setSession(null);
     setTransactions([]);
     setBudgets([]);
+    purgePersistedAuth();
+    if (typeof window !== 'undefined') {
+      window.location.replace('/');
+    }
   };
 
   const addTransaction = async (transaction: Omit<Transaction, 'id'>) => {
