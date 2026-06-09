@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { Transaction, Budget, User, Currency, CURRENCIES, AIInsight } from '@/types';
 import { supabase } from '@/integrations/supabase/client';
 import { Session } from '@supabase/supabase-js';
-import { purgePersistedAuth, handleSessionExpired } from '@/lib/authStorage';
+import { handleSessionExpired } from '@/lib/authStorage';
 
 interface AppContextType {
   user: User | null;
@@ -266,16 +266,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       await supabase.auth.signOut({ scope: 'local' });
     } catch {
-      /* ignore – we still clear local state below */
+      /* ignore */
     }
     setUser(null);
     setSession(null);
     setTransactions([]);
     setBudgets([]);
-    purgePersistedAuth('logout', 'user-initiated logout');
-    if (typeof window !== 'undefined') {
-      window.location.replace('/');
-    }
   };
 
   const addTransaction = async (transaction: Omit<Transaction, 'id'>) => {

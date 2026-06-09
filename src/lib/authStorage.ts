@@ -1,12 +1,10 @@
 // Helpers for clearing persisted auth + cached user/profile data so the app
 // can boot into a clean Splash → Auth flow.
 
-import { recordPurge, type PurgeReason } from './purgeLog';
-
 const AUTH_KEY_PREFIXES = ['sb-', 'supabase.', 'app:user', 'app:profile'];
 const AUTH_KEY_EXACT = ['user', 'profile'];
 
-export function purgePersistedAuth(reason: PurgeReason = 'manual', detail?: string) {
+export function purgePersistedAuth(_reason: string = 'manual', _detail?: string) {
   const removed: string[] = [];
   try {
     const toRemove: string[] = [];
@@ -32,14 +30,13 @@ export function purgePersistedAuth(reason: PurgeReason = 'manual', detail?: stri
   } catch {
     /* ignore */
   }
-  recordPurge(reason, detail, removed);
   return removed;
 }
 
 // Centralized session-expired handler. Purges cached data and bounces the
 // user back to the Splash → Auth flow.
-export function handleSessionExpired(detail = 'Session invalid or expired') {
-  purgePersistedAuth('session-expired', detail);
+export function handleSessionExpired(_detail = 'Session invalid or expired') {
+  purgePersistedAuth('session-expired');
   if (typeof window !== 'undefined') {
     const safeRoutes = ['/', '/auth', '/forgot-password', '/reset-password'];
     if (!safeRoutes.includes(window.location.pathname)) {
