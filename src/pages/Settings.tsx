@@ -310,9 +310,10 @@ export default function Settings() {
         <Button
           variant="outline"
           onClick={handleLogout}
+          disabled={isLoggingOut}
           className="w-full border-expense/30 text-expense hover:bg-expense/10"
         >
-          <LogOut className="w-4 h-4 mr-2" />
+          {isLoggingOut ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <LogOut className="w-4 h-4 mr-2" />}
           Logout
         </Button>
 
