@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { subscribePurgeLog, clearPurgeLog, type PurgeEvent } from '@/lib/purgeLog';
+import {
+  getPurgeLogVisible,
+  setPurgeLogVisible,
+  subscribePurgeLogVisible,
+} from '@/lib/purgeLogVisibility';
 
 const reasonColor: Record<string, string> = {
   'cold-start': 'text-sky-400',
@@ -12,13 +17,17 @@ const reasonColor: Record<string, string> = {
 /**
  * Tiny floating dev panel that lists every cached-data purge so developers
  * can see when restart / session-expiry / logout flows actually wipe state.
- * Only mounted in development, and can be hidden via the eye button.
+ * Visibility is controlled by a persisted user toggle (no rebuild needed).
  */
 export function PurgeStatusLog() {
   const [events, setEvents] = useState<PurgeEvent[]>([]);
   const [open, setOpen] = useState(true);
+  const [visible, setVisibleState] = useState(getPurgeLogVisible());
 
   useEffect(() => subscribePurgeLog(setEvents), []);
+  useEffect(() => subscribePurgeLogVisible(setVisibleState), []);
+
+  if (!visible) return null;
 
   return (
     <div className="fixed bottom-2 right-2 z-[9999] max-w-[320px] text-xs font-mono">
@@ -31,13 +40,23 @@ export function PurgeStatusLog() {
           {open ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
         </button>
         {open && (
-          <button
-            aria-label="Clear purge log"
-            onClick={clearPurgeLog}
-            className="p-1 rounded bg-card/80 border border-border backdrop-blur"
-          >
-            <Trash2 className="w-3 h-3" />
-          </button>
+          <>
+            <button
+              aria-label="Clear purge log"
+              onClick={clearPurgeLog}
+              className="p-1 rounded bg-card/80 border border-border backdrop-blur"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+            <button
+              aria-label="Dismiss purge log panel"
+              onClick={() => setPurgeLogVisible(false)}
+              className="p-1 rounded bg-card/80 border border-border backdrop-blur"
+              title="Hide panel (re-enable from Settings → Developer)"
+            >
+              ✕
+            </button>
+          </>
         )}
       </div>
       {open && (
