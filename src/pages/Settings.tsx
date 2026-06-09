@@ -21,8 +21,6 @@ import { DataExport } from '@/components/settings/DataExport';
 import { SessionManagement } from '@/components/settings/SessionManagement';
 import { RunlightToggle } from '@/components/settings/RunlightToggle';
 import { ReducedMotionToggle } from '@/components/settings/ReducedMotionToggle';
-import { DevPurgeLogToggle } from '@/components/settings/DevPurgeLogToggle';
-import { LogoutConfirmDialog } from '@/components/auth/LogoutConfirmDialog';
 
 export default function Settings() {
   const { user, session, currency, setCurrency, logout, refreshTransactions } = useApp();
@@ -32,7 +30,7 @@ export default function Settings() {
   const [showMasterDeleteModal, setShowMasterDeleteModal] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [isDeletingAll, setIsDeletingAll] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleMasterDelete = async () => {
     if (!session?.user || confirmText.trim().toUpperCase() !== 'DELETE') return;
@@ -75,8 +73,16 @@ export default function Settings() {
     });
   };
 
-  const handleLogout = () => {
-    setShowLogoutConfirm(true);
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      toast({ title: 'Logged out', description: 'You have been signed out.' });
+      navigate('/auth', { replace: true });
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   const settingsSections = [
@@ -224,11 +230,6 @@ export default function Settings() {
             <div className="border-t border-border pt-4">
               <ReducedMotionToggle />
             </div>
-            {import.meta.env.DEV && (
-              <div className="border-t border-border pt-4">
-                <DevPurgeLogToggle />
-              </div>
-            )}
           </div>
         </motion.div>
 
@@ -309,9 +310,10 @@ export default function Settings() {
         <Button
           variant="outline"
           onClick={handleLogout}
+          disabled={isLoggingOut}
           className="w-full border-expense/30 text-expense hover:bg-expense/10"
         >
-          <LogOut className="w-4 h-4 mr-2" />
+          {isLoggingOut ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <LogOut className="w-4 h-4 mr-2" />}
           Logout
         </Button>
 
@@ -468,7 +470,7 @@ export default function Settings() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <LogoutConfirmDialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm} />
+      
     </AppLayout>
   );
 }
