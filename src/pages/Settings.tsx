@@ -20,6 +20,8 @@ import { SecurityOverview } from '@/components/settings/SecurityOverview';
 import { DataExport } from '@/components/settings/DataExport';
 import { SessionManagement } from '@/components/settings/SessionManagement';
 import { RunlightToggle } from '@/components/settings/RunlightToggle';
+import { ReducedMotionToggle } from '@/components/settings/ReducedMotionToggle';
+import { DevPurgeLogToggle } from '@/components/settings/DevPurgeLogToggle';
 import { LogoutConfirmDialog } from '@/components/auth/LogoutConfirmDialog';
 
 export default function Settings() {
@@ -217,8 +219,16 @@ export default function Settings() {
           transition={{ delay: 0.45 }}
         >
           <h2 className="text-sm font-medium text-muted-foreground mb-3">Appearance</h2>
-          <div className="glass-card p-4">
+          <div className="glass-card p-4 space-y-4">
             <RunlightToggle />
+            <div className="border-t border-border pt-4">
+              <ReducedMotionToggle />
+            </div>
+            {import.meta.env.DEV && (
+              <div className="border-t border-border pt-4">
+                <DevPurgeLogToggle />
+              </div>
+            )}
           </div>
         </motion.div>
 

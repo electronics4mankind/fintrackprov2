@@ -2,96 +2,27 @@ import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LineChart, Line } from 'recharts';
 import { useApp } from '@/contexts/AppContext';
-import { format, subWeeks, subMonths, subYears, endOfWeek, endOfMonth, endOfYear, isWithinInterval, eachWeekOfInterval, eachMonthOfInterval, eachYearOfInterval } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, BarChart2 } from 'lucide-react';
+import { TrendingUp, BarChart2, Download } from 'lucide-react';
+import { aggregateTrends, trendsToCSV, downloadCSV, type TrendsViewMode } from '@/lib/spendingTrends';
 
-type ViewMode = 'weekly' | 'monthly' | 'yearly';
 type ChartType = 'bar' | 'line';
 
 export function SpendingTrendsChart() {
   const { transactions, formatAmount } = useApp();
-  const [viewMode, setViewMode] = useState<ViewMode>('weekly');
+  const [viewMode, setViewMode] = useState<TrendsViewMode>('weekly');
   const [chartType, setChartType] = useState<ChartType>('bar');
 
-  const chartData = useMemo(() => {
-    const now = new Date();
-    
-    if (viewMode === 'weekly') {
-      const weeks = eachWeekOfInterval({
-        start: subWeeks(now, 7),
-        end: now
-      }, { weekStartsOn: 1 });
+  const chartData = useMemo(
+    () => aggregateTrends(transactions, viewMode),
+    [transactions, viewMode],
+  );
 
-      return weeks.map(weekStart => {
-        const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-        
-        const income = transactions
-          .filter(t => t.type === 'income' && isWithinInterval(new Date(t.date), { start: weekStart, end: weekEnd }))
-          .reduce((sum, t) => sum + t.amount, 0);
-        
-        const expense = transactions
-          .filter(t => t.type === 'expense' && isWithinInterval(new Date(t.date), { start: weekStart, end: weekEnd }))
-          .reduce((sum, t) => sum + t.amount, 0);
-
-        return {
-          name: format(weekStart, 'MMM d'),
-          income,
-          expense,
-          net: income - expense,
-        };
-      });
-    } else if (viewMode === 'monthly') {
-      const months = eachMonthOfInterval({
-        start: subMonths(now, 5),
-        end: now
-      });
-
-      return months.map(monthStart => {
-        const monthEnd = endOfMonth(monthStart);
-        
-        const income = transactions
-          .filter(t => t.type === 'income' && isWithinInterval(new Date(t.date), { start: monthStart, end: monthEnd }))
-          .reduce((sum, t) => sum + t.amount, 0);
-        
-        const expense = transactions
-          .filter(t => t.type === 'expense' && isWithinInterval(new Date(t.date), { start: monthStart, end: monthEnd }))
-          .reduce((sum, t) => sum + t.amount, 0);
-
-        return {
-          name: format(monthStart, 'MMM yyyy'),
-          income,
-          expense,
-          net: income - expense,
-        };
-      });
-    } else {
-      // yearly
-      const years = eachYearOfInterval({
-        start: subYears(now, 4),
-        end: now,
-      });
-
-      return years.map(yearStart => {
-        const yearEnd = endOfYear(yearStart);
-
-        const income = transactions
-          .filter(t => t.type === 'income' && isWithinInterval(new Date(t.date), { start: yearStart, end: yearEnd }))
-          .reduce((sum, t) => sum + t.amount, 0);
-
-        const expense = transactions
-          .filter(t => t.type === 'expense' && isWithinInterval(new Date(t.date), { start: yearStart, end: yearEnd }))
-          .reduce((sum, t) => sum + t.amount, 0);
-
-        return {
-          name: format(yearStart, 'yyyy'),
-          income,
-          expense,
-          net: income - expense,
-        };
-      });
-    }
-  }, [transactions, viewMode]);
+  const handleExportCSV = () => {
+    const csv = trendsToCSV(chartData);
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadCSV(`spending-trends-${viewMode}-${stamp}.csv`, csv);
+  };
 
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
@@ -115,12 +46,12 @@ export function SpendingTrendsChart() {
       animate={{ opacity: 1, y: 0 }}
       className="glass-card p-5"
     >
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-primary" />
           <h3 className="font-display font-semibold">Spending Trends</h3>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <div className="flex bg-white/5 rounded-lg p-0.5">
             <Button
               variant="ghost"
@@ -150,8 +81,19 @@ export function SpendingTrendsChart() {
           <Button
             variant="ghost"
             size="icon"
+            onClick={handleExportCSV}
+            className="text-muted-foreground"
+            aria-label={`Export ${viewMode} spending trends as CSV`}
+            title="Download CSV"
+          >
+            <Download className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setChartType(chartType === 'bar' ? 'line' : 'bar')}
             className="text-muted-foreground"
+            aria-label="Toggle chart type"
           >
             {chartType === 'bar' ? <TrendingUp className="w-4 h-4" /> : <BarChart2 className="w-4 h-4" />}
           </Button>

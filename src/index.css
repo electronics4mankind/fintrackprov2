@@ -352,6 +352,20 @@
     :root { --runlight-duration: 8.8s; }
   }
 
+  /* Reduced motion: kill animated borders/rainbow rings entirely. */
+  html[data-reduced-motion="on"] .glass-card::before,
+  html[data-reduced-motion="on"] .smoky-glass::before,
+  html[data-reduced-motion="on"] .stat-card::before,
+  html[data-reduced-motion="on"] .runlight-card::before,
+  html[data-reduced-motion="on"] .glass-card::after,
+  html[data-reduced-motion="on"] .smoky-glass::after,
+  html[data-reduced-motion="on"] .stat-card::after,
+  html[data-reduced-motion="on"] .runlight-card::after,
+  html[data-reduced-motion="on"] .avatar-rainbow-ring::before {
+    animation: none !important;
+    display: none !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .glass-card::before,
     .smoky-glass::before,

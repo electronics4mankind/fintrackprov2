@@ -3,11 +3,14 @@ import App from "./App.tsx";
 import "./index.css";
 import { purgePersistedAuth } from "./lib/authStorage";
 import { applyRunlights } from "./lib/runlights";
+import { applyReducedMotion, watchSystemReducedMotion } from "./lib/reducedMotion";
 import { recordPurge } from "./lib/purgeLog";
 
 // Apply rainbow running-light preference as early as possible so it takes
-// effect before the first paint.
+// effect before the first paint. Reduced motion may then override it.
 applyRunlights();
+applyReducedMotion();
+watchSystemReducedMotion();
 
 // Always start the app with a clean, blank state on cold start.
 // If this browser tab has no in-memory session marker, purge any persisted
