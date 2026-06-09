@@ -108,6 +108,61 @@ export default function Auth() {
     }
   }, [mode]);
 
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const emailResult = emailSchema.safeParse(otpEmail);
+    if (!emailResult.success) {
+      toast({ title: 'Invalid email', description: emailResult.error.errors[0].message, variant: 'destructive' });
+      return;
+    }
+    if (!checkRateLimit('auth_otp_request', 3, 60000)) {
+      const { resetIn } = getRateLimitRemaining('auth_otp_request');
+      toast({ title: 'Too many attempts', description: `Please wait ${resetIn}s before requesting another code.`, variant: 'destructive' });
+      return;
+    }
+    setIsSendingOtp(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: emailResult.data,
+        options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/dashboard` },
+      });
+      if (error) {
+        toast({ title: 'Could not send code', description: error.message, variant: 'destructive' });
+      } else {
+        setOtpStep('verify');
+        toast({ title: 'Code sent', description: `Check ${emailResult.data} for your 6-digit login code.` });
+      }
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (otpCode.length !== 6) {
+      toast({ title: 'Enter the 6-digit code', variant: 'destructive' });
+      return;
+    }
+    setIsVerifyingOtp(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: otpEmail.trim().toLowerCase(),
+        token: otpCode,
+        type: 'email',
+      });
+      if (error) {
+        toast({ title: 'Invalid or expired code', description: error.message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Welcome back!', description: 'Signed in with OTP.' });
+        navigate('/dashboard', { replace: true });
+      }
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
+
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
