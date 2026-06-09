@@ -362,6 +362,106 @@ export default function Auth() {
             </button>
           </div>
 
+          {mode === 'login' && (
+            <div className="flex gap-2 mb-4 p-1 bg-white/5 rounded-xl">
+              <button
+                type="button"
+                onClick={() => { setLoginMethod('password'); setOtpStep('request'); setOtpCode(''); }}
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${
+                  loginMethod === 'password' ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Lock className="w-3.5 h-3.5" /> Email & Password
+              </button>
+              <button
+                type="button"
+                onClick={() => { setLoginMethod('otp'); setOtpStep('request'); setOtpCode(''); }}
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${
+                  loginMethod === 'otp' ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5" /> OTP
+              </button>
+            </div>
+          )}
+
+          {mode === 'login' && loginMethod === 'otp' ? (
+            <motion.form
+              key="otp"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              onSubmit={otpStep === 'request' ? handleSendOtp : handleVerifyOtp}
+              className="space-y-4"
+            >
+              <div className="space-y-2">
+                <Label htmlFor="otp-email" className="text-sm font-medium">Email Address</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                  <Input
+                    id="otp-email"
+                    type="email"
+                    placeholder="Enter your email"
+                    value={otpEmail}
+                    onChange={(e) => setOtpEmail(e.target.value)}
+                    disabled={otpStep === 'verify'}
+                    className="pl-10 bg-white/5 border-white/10 focus:border-primary"
+                    required
+                  />
+                </div>
+              </div>
+
+              {otpStep === 'verify' && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Enter 6-digit code</Label>
+                  <div className="flex justify-center">
+                    <InputOTP maxLength={6} value={otpCode} onChange={setOtpCode}>
+                      <InputOTPGroup>
+                        <InputOTPSlot index={0} />
+                        <InputOTPSlot index={1} />
+                        <InputOTPSlot index={2} />
+                        <InputOTPSlot index={3} />
+                        <InputOTPSlot index={4} />
+                        <InputOTPSlot index={5} />
+                      </InputOTPGroup>
+                    </InputOTP>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setOtpStep('request'); setOtpCode(''); }}
+                    className="text-xs text-primary hover:underline"
+                  >
+                    Use a different email
+                  </button>
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                disabled={isSendingOtp || isVerifyingOtp}
+                className="auth-cta w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm"
+              >
+                {isSendingOtp || isVerifyingOtp ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : otpStep === 'request' ? (
+                  <>Send Login Code <ArrowRight className="ml-2 w-4 h-4" /></>
+                ) : (
+                  <>Verify & Login <ArrowRight className="ml-2 w-4 h-4" /></>
+                )}
+              </Button>
+
+              {otpStep === 'verify' && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={isSendingOtp}
+                  onClick={(e) => handleSendOtp(e as any)}
+                  className="w-full text-xs"
+                >
+                  Resend code
+                </Button>
+              )}
+            </motion.form>
+          ) : (
           <AnimatePresence mode="wait">
             <motion.form
               key={mode}
