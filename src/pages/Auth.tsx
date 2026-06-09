@@ -686,6 +686,7 @@ export default function Auth() {
               </Button>
             </motion.form>
           </AnimatePresence>
+          )}
         </div>
 
         <p className="text-center text-sm text-muted-foreground mt-6">
