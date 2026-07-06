@@ -95,9 +95,12 @@ export default function AboutUs() {
         </div>
 
         {/* Version */}
-        <p className="text-center text-sm text-muted-foreground">
-          Version 1.0.0 • Made with ❤️
-        </p>
+        <div className="text-center space-y-1">
+          <p className="text-sm text-muted-foreground">Version 1.0.0</p>
+          <p className="text-[11px] leading-relaxed text-muted-foreground/80 px-2">
+            © 2026 Syed Safiur Rahaman. Conceptualized &amp; Developed with AI-Assisted Coding. ❤️
+          </p>
+        </div>
       </div>
     </AppLayout>
   );

@@ -50,75 +50,97 @@ export default function Auth() {
     password: '',
     confirmPassword: '',
   });
+  const [errors, setErrors] = useState<{
+    name?: string; email?: string; phone?: string; password?: string; confirmPassword?: string; form?: string;
+  }>({});
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) navigate('/dashboard', { replace: true });
   }, [isAuthenticated, isLoading, navigate]);
 
+  useEffect(() => {
+    setErrors({});
+  }, [mode]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrors({});
     const rateLimitKey = `auth_${mode}`;
     if (!checkRateLimit(rateLimitKey, 5, 60000)) {
       const { resetIn } = getRateLimitRemaining(rateLimitKey);
-      toast({ title: 'Too many attempts', description: `Please wait ${resetIn}s before trying again.`, variant: 'destructive' });
+      setErrors({ form: `Too many attempts. Please wait ${resetIn}s and try again.` });
       return;
     }
     setIsSubmitting(true);
     try {
+      const nextErrors: typeof errors = {};
       const emailResult = emailSchema.safeParse(formData.email);
-      if (!emailResult.success) {
-        toast({ title: 'Invalid email', description: emailResult.error.errors[0].message, variant: 'destructive' });
+      if (!emailResult.success) nextErrors.email = emailResult.error.errors[0].message;
+      const normalizedEmail = emailResult.success ? emailResult.data : formData.email.trim().toLowerCase();
+
+      if (mode === 'signup') {
+        const nameResult = nameSchema.safeParse(formData.name);
+        if (!nameResult.success) nextErrors.name = nameResult.error.errors[0].message;
+        const phoneResult = phoneSchema.safeParse(formData.phone);
+        if (!phoneResult.success) nextErrors.phone = phoneResult.error.errors[0].message;
+        const passwordResult = strongPasswordSchema.safeParse(formData.password);
+        if (!passwordResult.success) nextErrors.password = passwordResult.error.errors[0].message;
+        if (formData.password && formData.password !== formData.confirmPassword) {
+          nextErrors.confirmPassword = 'Passwords do not match.';
+        }
+      } else {
+        if (!formData.password) nextErrors.password = 'Password is required.';
+        else if (formData.password.length < 6) nextErrors.password = 'Password must be at least 6 characters.';
+      }
+
+      if (Object.keys(nextErrors).length > 0) {
+        setErrors(nextErrors);
         setIsSubmitting(false);
         return;
       }
-      const normalizedEmail = emailResult.data;
 
       if (mode === 'signup') {
-        const passwordResult = strongPasswordSchema.safeParse(formData.password);
-        if (!passwordResult.success) {
-          toast({ title: 'Weak password', description: passwordResult.error.errors[0].message, variant: 'destructive' });
-          setIsSubmitting(false); return;
-        }
-        if (formData.password !== formData.confirmPassword) {
-          toast({ title: 'Passwords do not match', variant: 'destructive' });
-          setIsSubmitting(false); return;
-        }
-        const nameResult = nameSchema.safeParse(formData.name);
-        if (!nameResult.success) {
-          toast({ title: 'Invalid name', description: nameResult.error.errors[0].message, variant: 'destructive' });
-          setIsSubmitting(false); return;
-        }
-        const phoneResult = phoneSchema.safeParse(formData.phone);
-        if (!phoneResult.success) {
-          toast({ title: 'Invalid phone', description: phoneResult.error.errors[0].message, variant: 'destructive' });
-          setIsSubmitting(false); return;
-        }
         const dialCode = COUNTRY_CODES.find((c) => c.country === countryCode)?.code || '';
         const fullPhone = formData.phone.trim() ? `${dialCode} ${formData.phone.trim()}` : '';
-        const result = await signup(formData.name.trim(), normalizedEmail, formData.password, fullPhone);
-        if (result.success) {
-          toast({ title: 'Welcome to FinTrack!', description: result.message || 'Account created.' });
-          navigate('/dashboard', { replace: true });
-        } else {
-          toast({ title: 'Signup failed', description: result.error || 'Try again.', variant: 'destructive' });
+        try {
+          const result = await signup(formData.name.trim(), normalizedEmail, formData.password, fullPhone);
+          if (result.success) {
+            toast({ title: 'Welcome to FinTrack!', description: result.message || 'Account created.' });
+            // Only route into the app when a session exists; otherwise the
+            // user needs to confirm email first. AppLayout would bounce
+            // them back to /auth anyway, causing a flicker.
+            if (isAuthenticated || !result.message?.toLowerCase().includes('verify')) {
+              navigate('/dashboard', { replace: true });
+            }
+          } else {
+            setErrors({ form: result.error || 'Sign up failed. Please try again.' });
+          }
+        } catch (err: any) {
+          setErrors({ form: 'Network error. Check your connection and try again.' });
         }
       } else {
-        if (!formData.password || formData.password.length < 6) {
-          toast({ title: 'Invalid password', description: 'At least 6 characters.', variant: 'destructive' });
-          setIsSubmitting(false); return;
-        }
-        const result = await login(normalizedEmail, formData.password);
-        if (result.success) {
-          toast({ title: 'Welcome back!', description: result.message || 'Signed in.' });
-          navigate('/dashboard', { replace: true });
-        } else {
-          toast({ title: 'Login failed', description: result.error || 'Invalid credentials.', variant: 'destructive' });
+        try {
+          const result = await login(normalizedEmail, formData.password);
+          if (result.success) {
+            toast({ title: 'Welcome back!', description: result.message || 'Signed in.' });
+            navigate('/dashboard', { replace: true });
+          } else {
+            const msg = result.error || 'Invalid email or password.';
+            if (/email/i.test(msg) && /password/i.test(msg)) {
+              setErrors({ email: ' ', password: ' ', form: msg });
+            } else {
+              setErrors({ form: msg });
+            }
+          }
+        } catch (err: any) {
+          setErrors({ form: 'Network error. Check your connection and try again.' });
         }
       }
     } finally {
       setIsSubmitting(false);
     }
   };
+
 
   const handleGoogle = async () => {
     try {
@@ -182,7 +204,15 @@ export default function Auth() {
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {errors.form && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+            >
+              {errors.form}
+            </div>
+          )}
           {mode === 'signup' && (
             <div className="space-y-1.5">
               <Label className="text-slate-200 text-sm font-semibold">Full Name</Label>
@@ -192,9 +222,11 @@ export default function Auth() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Your name"
-                  className="pl-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                  aria-invalid={!!errors.name}
+                  className={`pl-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.name ? 'border-red-500/60' : 'border-slate-700'}`}
                 />
               </div>
+              {errors.name && <p className="text-xs text-red-400">{errors.name}</p>}
             </div>
           )}
 
@@ -208,9 +240,11 @@ export default function Auth() {
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="you@example.com"
-                className="pl-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                aria-invalid={!!errors.email}
+                className={`pl-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.email ? 'border-red-500/60' : 'border-slate-700'}`}
               />
             </div>
+            {errors.email && errors.email.trim() && <p className="text-xs text-red-400">{errors.email}</p>}
           </div>
 
           {mode === 'signup' && (
@@ -234,10 +268,12 @@ export default function Auth() {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="Phone number"
-                    className="pl-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                    aria-invalid={!!errors.phone}
+                    className={`pl-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.phone ? 'border-red-500/60' : 'border-slate-700'}`}
                   />
                 </div>
               </div>
+              {errors.phone && <p className="text-xs text-red-400">{errors.phone}</p>}
             </div>
           )}
 
@@ -251,7 +287,8 @@ export default function Auth() {
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 placeholder="••••••••"
-                className="pl-10 pr-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                aria-invalid={!!errors.password}
+                className={`pl-10 pr-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.password ? 'border-red-500/60' : 'border-slate-700'}`}
               />
               <button
                 type="button"
@@ -261,6 +298,7 @@ export default function Auth() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {errors.password && errors.password.trim() && <p className="text-xs text-red-400">{errors.password}</p>}
             {mode === 'signup' && formData.password && (
               <PasswordStrengthIndicator password={formData.password} />
             )}
@@ -276,9 +314,11 @@ export default function Auth() {
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                   placeholder="••••••••"
-                  className="pl-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                  aria-invalid={!!errors.confirmPassword}
+                  className={`pl-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.confirmPassword ? 'border-red-500/60' : 'border-slate-700'}`}
                 />
               </div>
+              {errors.confirmPassword && <p className="text-xs text-red-400">{errors.confirmPassword}</p>}
             </div>
           )}
 
@@ -299,6 +339,7 @@ export default function Auth() {
               <>{mode === 'login' ? 'Login' : 'Sign Up'} <ArrowRight className="ml-2 w-4 h-4" /></>
             )}
           </Button>
+
 
           <div className="flex items-center gap-3 py-1">
             <div className="flex-1 h-px bg-slate-700" />
