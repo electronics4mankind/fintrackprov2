@@ -204,7 +204,15 @@ export default function Auth() {
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {errors.form && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+            >
+              {errors.form}
+            </div>
+          )}
           {mode === 'signup' && (
             <div className="space-y-1.5">
               <Label className="text-slate-200 text-sm font-semibold">Full Name</Label>
@@ -214,9 +222,11 @@ export default function Auth() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Your name"
-                  className="pl-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                  aria-invalid={!!errors.name}
+                  className={`pl-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.name ? 'border-red-500/60' : 'border-slate-700'}`}
                 />
               </div>
+              {errors.name && <p className="text-xs text-red-400">{errors.name}</p>}
             </div>
           )}
 
@@ -230,9 +240,11 @@ export default function Auth() {
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="you@example.com"
-                className="pl-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                aria-invalid={!!errors.email}
+                className={`pl-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.email ? 'border-red-500/60' : 'border-slate-700'}`}
               />
             </div>
+            {errors.email && errors.email.trim() && <p className="text-xs text-red-400">{errors.email}</p>}
           </div>
 
           {mode === 'signup' && (
@@ -256,10 +268,12 @@ export default function Auth() {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="Phone number"
-                    className="pl-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                    aria-invalid={!!errors.phone}
+                    className={`pl-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.phone ? 'border-red-500/60' : 'border-slate-700'}`}
                   />
                 </div>
               </div>
+              {errors.phone && <p className="text-xs text-red-400">{errors.phone}</p>}
             </div>
           )}
 
@@ -273,7 +287,8 @@ export default function Auth() {
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 placeholder="••••••••"
-                className="pl-10 pr-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                aria-invalid={!!errors.password}
+                className={`pl-10 pr-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.password ? 'border-red-500/60' : 'border-slate-700'}`}
               />
               <button
                 type="button"
@@ -283,6 +298,7 @@ export default function Auth() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {errors.password && errors.password.trim() && <p className="text-xs text-red-400">{errors.password}</p>}
             {mode === 'signup' && formData.password && (
               <PasswordStrengthIndicator password={formData.password} />
             )}
@@ -298,9 +314,11 @@ export default function Auth() {
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                   placeholder="••••••••"
-                  className="pl-10 h-12 bg-slate-800/60 border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400"
+                  aria-invalid={!!errors.confirmPassword}
+                  className={`pl-10 h-12 bg-slate-800/60 text-slate-100 placeholder:text-slate-500 focus-visible:ring-emerald-400 ${errors.confirmPassword ? 'border-red-500/60' : 'border-slate-700'}`}
                 />
               </div>
+              {errors.confirmPassword && <p className="text-xs text-red-400">{errors.confirmPassword}</p>}
             </div>
           )}
 
@@ -321,6 +339,7 @@ export default function Auth() {
               <>{mode === 'login' ? 'Login' : 'Sign Up'} <ArrowRight className="ml-2 w-4 h-4" /></>
             )}
           </Button>
+
 
           <div className="flex items-center gap-3 py-1">
             <div className="flex-1 h-px bg-slate-700" />
