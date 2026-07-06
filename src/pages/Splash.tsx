@@ -2,17 +2,25 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Wallet } from 'lucide-react';
+import { useApp } from '@/contexts/AppContext';
 
 export default function Splash() {
   const navigate = useNavigate();
+  const { isAuthenticated, isLoading } = useApp();
 
   useEffect(() => {
-    const t = setTimeout(() => navigate('/auth'), 2600);
+    if (isLoading) return;
+    // Authenticated users skip splash and land on dashboard directly.
+    if (isAuthenticated) {
+      navigate('/dashboard', { replace: true });
+      return;
+    }
+    const t = setTimeout(() => navigate('/auth', { replace: true }), 15000);
     return () => clearTimeout(t);
-  }, [navigate]);
+  }, [navigate, isAuthenticated, isLoading]);
 
   return (
-    <div className="min-h-screen w-full relative overflow-hidden flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,#0d2a20_0%,#050b09_70%)] text-emerald-400">
+    <div className="min-h-screen w-full relative overflow-hidden flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,#0d2a20_0%,#050b09_70%)] text-emerald-400 px-6">
       {/* Dashed ring + icon */}
       <motion.div
         initial={{ scale: 0.85, opacity: 0 }}
@@ -43,7 +51,7 @@ export default function Splash() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.7, duration: 0.6 }}
-        className="mt-3 text-lg text-slate-200/90"
+        className="mt-3 text-lg text-slate-200/90 text-center"
       >
         Your Personal Finance Companion
       </motion.p>
@@ -61,8 +69,8 @@ export default function Splash() {
         <p className="text-sm text-slate-400/80 tracking-wide">Track Every Penny</p>
       </motion.div>
 
-      <p className="absolute bottom-5 text-[10px] tracking-widest uppercase text-slate-500">
-        Developed by Safiur Rahaman
+      <p className="absolute bottom-4 left-0 right-0 px-4 text-center text-[10px] leading-relaxed text-slate-500">
+        © 2026 Syed Safiur Rahaman. Conceptualized &amp; Developed with AI-Assisted Coding. ❤️
       </p>
     </div>
   );
