@@ -34,13 +34,13 @@ export function purgePersistedAuth(_reason: string = 'manual', _detail?: string)
 }
 
 // Centralized session-expired handler. Purges cached data and bounces the
-// user back to the Splash → Auth flow.
+// user back to the Auth page with a clear message.
 export function handleSessionExpired(_detail = 'Session invalid or expired') {
   purgePersistedAuth('session-expired');
   if (typeof window !== 'undefined') {
-    const safeRoutes = ['/', '/auth', '/forgot-password', '/reset-password'];
+    const safeRoutes = ['/auth', '/forgot-password', '/reset-password'];
     if (!safeRoutes.includes(window.location.pathname)) {
-      window.location.replace('/');
+      window.location.replace('/auth?reason=session-expired');
     }
   }
 }

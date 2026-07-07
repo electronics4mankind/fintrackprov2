@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone } from 'lucide-react';
+import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone, Loader2, MailCheck } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,6 +38,7 @@ type AuthMode = 'login' | 'signup';
 
 export default function Auth() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { login, signup, isAuthenticated, isLoading } = useApp();
 
   const [mode, setMode] = useState<AuthMode>('login');
@@ -53,6 +55,17 @@ export default function Auth() {
   const [errors, setErrors] = useState<{
     name?: string; email?: string; phone?: string; password?: string; confirmPassword?: string; form?: string;
   }>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('reason') === 'session-expired') {
+      setNotice('Your session has expired. Please sign in again to continue.');
+      searchParams.delete('reason');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) navigate('/dashboard', { replace: true });
@@ -60,11 +73,35 @@ export default function Auth() {
 
   useEffect(() => {
     setErrors({});
+    setPendingVerifyEmail(null);
   }, [mode]);
+
+  const handleResendVerification = async () => {
+    if (!pendingVerifyEmail) return;
+    setIsResending(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: pendingVerifyEmail,
+        options: { emailRedirectTo: `${window.location.origin}/` },
+      });
+      if (error) {
+        toast({ title: 'Could not resend', description: error.message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Verification email sent', description: `Check ${pendingVerifyEmail} for the confirmation link.` });
+      }
+    } catch {
+      toast({ title: 'Network error', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setIsResending(false);
+    }
+  };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
+    setNotice(null);
     const rateLimitKey = `auth_${mode}`;
     if (!checkRateLimit(rateLimitKey, 5, 60000)) {
       const { resetIn } = getRateLimitRemaining(rateLimitKey);
@@ -106,11 +143,12 @@ export default function Auth() {
           const result = await signup(formData.name.trim(), normalizedEmail, formData.password, fullPhone);
           if (result.success) {
             toast({ title: 'Welcome to FinTrack!', description: result.message || 'Account created.' });
-            // Only route into the app when a session exists; otherwise the
-            // user needs to confirm email first. AppLayout would bounce
-            // them back to /auth anyway, causing a flicker.
-            if (isAuthenticated || !result.message?.toLowerCase().includes('verify')) {
+            const needsVerify = result.message?.toLowerCase().includes('verify');
+            if (isAuthenticated || !needsVerify) {
               navigate('/dashboard', { replace: true });
+            } else {
+              setPendingVerifyEmail(normalizedEmail);
+              setNotice(`We've sent a verification link to ${normalizedEmail}. Please confirm your email to continue.`);
             }
           } else {
             setErrors({ form: result.error || 'Sign up failed. Please try again.' });
@@ -126,7 +164,10 @@ export default function Auth() {
             navigate('/dashboard', { replace: true });
           } else {
             const msg = result.error || 'Invalid email or password.';
-            if (/email/i.test(msg) && /password/i.test(msg)) {
+            if (/verify.*email|email.*not confirmed|confirm.*email/i.test(msg)) {
+              setPendingVerifyEmail(normalizedEmail);
+              setErrors({ form: msg });
+            } else if (/email/i.test(msg) && /password/i.test(msg)) {
               setErrors({ email: ' ', password: ' ', form: msg });
             } else {
               setErrors({ form: msg });
@@ -205,6 +246,14 @@ export default function Auth() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {notice && (
+            <div
+              role="status"
+              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200"
+            >
+              {notice}
+            </div>
+          )}
           {errors.form && (
             <div
               role="alert"
@@ -212,6 +261,18 @@ export default function Auth() {
             >
               {errors.form}
             </div>
+          )}
+          {pendingVerifyEmail && (
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={isResending}
+              className="w-full flex items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm font-medium text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-60"
+            >
+              {isResending
+                ? <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
+                : <><MailCheck className="w-4 h-4" /> Resend verification email</>}
+            </button>
           )}
           {mode === 'signup' && (
             <div className="space-y-1.5">
@@ -335,7 +396,9 @@ export default function Auth() {
             disabled={isSubmitting}
             className="w-full h-12 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-semibold text-base"
           >
-            {isSubmitting ? 'Please wait...' : (
+            {isSubmitting ? (
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> {mode === 'login' ? 'Signing in...' : 'Creating account...'}</>
+            ) : (
               <>{mode === 'login' ? 'Login' : 'Sign Up'} <ArrowRight className="ml-2 w-4 h-4" /></>
             )}
           </Button>
