@@ -204,7 +204,7 @@ export async function buildComprehensiveReportExcel({
   });
 
   // ---------------- Categories Sheet ----------------
-  const s2 = wb.addWorksheet('Categories', { tabColor: { argb: C.balance } });
+  const s2 = wb.addWorksheet('Categories');
   applyPage(s2);
   s2.columns = [
     { header: 'Category', width: 28 },
@@ -254,7 +254,7 @@ export async function buildComprehensiveReportExcel({
   s2.views = [{ showGridLines: false, state: 'frozen', ySplit: catHeaderRow }];
 
   // ---------------- Transactions Sheet ----------------
-  const s3 = wb.addWorksheet('Transactions', { tabColor: { argb: C.expense } });
+  const s3 = wb.addWorksheet('Transactions');
   applyPage(s3);
   s3.columns = [
     { width: 13 }, // date
