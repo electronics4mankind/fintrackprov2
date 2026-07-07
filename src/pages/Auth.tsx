@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone } from 'lucide-react';
+import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone, Loader2, MailCheck } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
