@@ -396,7 +396,9 @@ export default function Auth() {
             disabled={isSubmitting}
             className="w-full h-12 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-semibold text-base"
           >
-            {isSubmitting ? 'Please wait...' : (
+            {isSubmitting ? (
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> {mode === 'login' ? 'Signing in...' : 'Creating account...'}</>
+            ) : (
               <>{mode === 'login' ? 'Login' : 'Sign Up'} <ArrowRight className="ml-2 w-4 h-4" /></>
             )}
           </Button>
