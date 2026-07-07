@@ -76,6 +76,7 @@ const App = () => (
       </AppProvider>
     </ThemeProvider>
   </QueryClientProvider>
+  </WebBlock>
 );
 
 export default App;
