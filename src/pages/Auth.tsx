@@ -102,6 +102,7 @@ export default function Auth() {
     e.preventDefault();
     setErrors({});
     setNotice(null);
+    const rateLimitKey = `auth_${mode}`;
     if (!checkRateLimit(rateLimitKey, 5, 60000)) {
       const { resetIn } = getRateLimitRemaining(rateLimitKey);
       setErrors({ form: `Too many attempts. Please wait ${resetIn}s and try again.` });
