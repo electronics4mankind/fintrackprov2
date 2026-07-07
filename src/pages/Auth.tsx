@@ -142,11 +142,12 @@ export default function Auth() {
           const result = await signup(formData.name.trim(), normalizedEmail, formData.password, fullPhone);
           if (result.success) {
             toast({ title: 'Welcome to FinTrack!', description: result.message || 'Account created.' });
-            // Only route into the app when a session exists; otherwise the
-            // user needs to confirm email first. AppLayout would bounce
-            // them back to /auth anyway, causing a flicker.
-            if (isAuthenticated || !result.message?.toLowerCase().includes('verify')) {
+            const needsVerify = result.message?.toLowerCase().includes('verify');
+            if (isAuthenticated || !needsVerify) {
               navigate('/dashboard', { replace: true });
+            } else {
+              setPendingVerifyEmail(normalizedEmail);
+              setNotice(`We've sent a verification link to ${normalizedEmail}. Please confirm your email to continue.`);
             }
           } else {
             setErrors({ form: result.error || 'Sign up failed. Please try again.' });
@@ -162,7 +163,10 @@ export default function Auth() {
             navigate('/dashboard', { replace: true });
           } else {
             const msg = result.error || 'Invalid email or password.';
-            if (/email/i.test(msg) && /password/i.test(msg)) {
+            if (/verify.*email|email.*not confirmed|confirm.*email/i.test(msg)) {
+              setPendingVerifyEmail(normalizedEmail);
+              setErrors({ form: msg });
+            } else if (/email/i.test(msg) && /password/i.test(msg)) {
               setErrors({ email: ' ', password: ' ', form: msg });
             } else {
               setErrors({ form: msg });
