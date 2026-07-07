@@ -101,7 +101,7 @@ export default function Auth() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
-    const rateLimitKey = `auth_${mode}`;
+    setNotice(null);
     if (!checkRateLimit(rateLimitKey, 5, 60000)) {
       const { resetIn } = getRateLimitRemaining(rateLimitKey);
       setErrors({ form: `Too many attempts. Please wait ${resetIn}s and try again.` });
