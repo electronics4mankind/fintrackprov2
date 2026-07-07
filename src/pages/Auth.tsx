@@ -38,6 +38,7 @@ type AuthMode = 'login' | 'signup';
 
 export default function Auth() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { login, signup, isAuthenticated, isLoading } = useApp();
 
   const [mode, setMode] = useState<AuthMode>('login');
@@ -54,6 +55,17 @@ export default function Auth() {
   const [errors, setErrors] = useState<{
     name?: string; email?: string; phone?: string; password?: string; confirmPassword?: string; form?: string;
   }>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('reason') === 'session-expired') {
+      setNotice('Your session has expired. Please sign in again to continue.');
+      searchParams.delete('reason');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) navigate('/dashboard', { replace: true });
@@ -61,7 +73,30 @@ export default function Auth() {
 
   useEffect(() => {
     setErrors({});
+    setPendingVerifyEmail(null);
   }, [mode]);
+
+  const handleResendVerification = async () => {
+    if (!pendingVerifyEmail) return;
+    setIsResending(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: pendingVerifyEmail,
+        options: { emailRedirectTo: `${window.location.origin}/` },
+      });
+      if (error) {
+        toast({ title: 'Could not resend', description: error.message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Verification email sent', description: `Check ${pendingVerifyEmail} for the confirmation link.` });
+      }
+    } catch {
+      toast({ title: 'Network error', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setIsResending(false);
+    }
+  };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
