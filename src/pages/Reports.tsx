@@ -30,6 +30,7 @@ import { format, isWithinInterval, startOfDay, endOfDay, subDays, startOfMonth, 
 import { toast } from '@/hooks/use-toast';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { buildComprehensiveReportPdf } from '@/lib/reportPdfExport';
+import { buildComprehensiveReportExcel } from '@/lib/reportExcelExport';
 
 type SortField = 'date' | 'amount' | 'category';
 type SortOrder = 'asc' | 'desc';
@@ -306,6 +307,21 @@ export default function Reports() {
     downloadBlob(blob, `transactions_comprehensive_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
   };
 
+  const exportToExcel = async () => {
+    try {
+      const blob = await buildComprehensiveReportExcel({
+        user: { name: user?.name, email: user?.email },
+        currency: { code: currency.code, symbol: currency.symbol },
+        dateRange,
+        summary: { income: stats.income, expenses: stats.expenses, balance: stats.balance },
+        transactions: filteredTransactions,
+      });
+      downloadBlob(blob, `fintrack_report_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+    } catch (e) {
+      toast({ title: 'Excel export failed', description: 'Please try again.', variant: 'destructive' });
+    }
+  };
+
   const downloadFile = (content: string, filename: string, type: string) => {
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
@@ -365,6 +381,14 @@ export default function Reports() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="bg-card border-white/10">
+                <DropdownMenuItem onClick={exportToExcel}>
+                  <FileSpreadsheet className="w-4 h-4 mr-2 text-emerald-500" />
+                  Export Excel (.xlsx)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={exportToPDF}>
+                  <FileText className="w-4 h-4 mr-2 text-red-500" />
+                  Export PDF
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={exportToCSV}>
                   <FileSpreadsheet className="w-4 h-4 mr-2" />
                   Export CSV
@@ -372,10 +396,6 @@ export default function Reports() {
                 <DropdownMenuItem onClick={exportToJSON}>
                   <FileJson className="w-4 h-4 mr-2" />
                   Export JSON
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={exportToPDF}>
-                  <FileText className="w-4 h-4 mr-2" />
-                  Export PDF (Comprehensive)
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

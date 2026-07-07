@@ -22,13 +22,193 @@ interface ReportSummary {
 interface BuildComprehensiveReportPdfParams {
   user: ReportUser;
   currency: ReportCurrency;
-  dateRange: {
-    from: Date;
-    to: Date;
-  };
+  dateRange: { from: Date; to: Date };
   summary: ReportSummary;
   transactions: Transaction[];
   formatAmount: (amount: number) => string;
+}
+
+const BRAND = {
+  primary: [16, 185, 129] as [number, number, number],   // emerald-500
+  primaryDark: [5, 122, 85] as [number, number, number], // emerald-700
+  income: [22, 163, 74] as [number, number, number],     // green-600
+  expense: [220, 38, 38] as [number, number, number],    // red-600
+  balance: [37, 99, 235] as [number, number, number],    // blue-600
+  ink: [17, 24, 39] as [number, number, number],         // gray-900
+  mute: [107, 114, 128] as [number, number, number],     // gray-500
+  soft: [243, 244, 246] as [number, number, number],     // gray-100
+  border: [229, 231, 235] as [number, number, number],   // gray-200
+  stripe: [249, 250, 251] as [number, number, number],   // gray-50
+};
+
+const APP_NAME = 'FinTrack';
+const DEVELOPER = 'Developed by Syed Safiur Rahaman';
+
+const fmtAmt = (n: number, symbol: string) => {
+  const abs = Math.abs(n).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return n < 0 ? `-${symbol}${abs}` : `${symbol}${abs}`;
+};
+
+function drawWatermark(doc: jsPDF) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  doc.saveGraphicsState();
+  // @ts-ignore - jsPDF GState typing
+  doc.setGState(new (doc as any).GState({ opacity: 0.06 }));
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(90);
+  doc.setTextColor(...BRAND.primary);
+  doc.text(APP_NAME, pageWidth / 2, pageHeight / 2, {
+    align: 'center',
+    angle: 30,
+  });
+  doc.restoreGraphicsState();
+}
+
+function drawPageChrome(doc: jsPDF, title: string) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  // Header band
+  doc.setFillColor(...BRAND.primary);
+  doc.rect(0, 0, pageWidth, 60, 'F');
+  doc.setFillColor(...BRAND.primaryDark);
+  doc.rect(0, 60, pageWidth, 4, 'F');
+
+  // App wordmark
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(20);
+  doc.setTextColor(255, 255, 255);
+  doc.text(APP_NAME, 40, 32);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(220, 252, 231);
+  doc.text('Personal Finance Report', 40, 48);
+
+  // Right meta
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(255, 255, 255);
+  const generated = `Generated: ${format(new Date(), 'dd MMM yyyy, HH:mm')}`;
+  doc.text(generated, pageWidth - 40, 32, { align: 'right' });
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text(title, pageWidth - 40, 48, { align: 'right' });
+}
+
+function drawFooter(doc: jsPDF, pageNum: number, totalPages: number) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+
+  doc.setDrawColor(...BRAND.border);
+  doc.setLineWidth(0.5);
+  doc.line(40, pageHeight - 40, pageWidth - 40, pageHeight - 40);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(...BRAND.primaryDark);
+  doc.text(APP_NAME, 40, pageHeight - 25);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...BRAND.mute);
+  doc.text(DEVELOPER, pageWidth / 2, pageHeight - 25, { align: 'center' });
+
+  doc.text(
+    `Page ${pageNum} of ${totalPages}`,
+    pageWidth - 40,
+    pageHeight - 25,
+    { align: 'right' }
+  );
+
+  doc.setFontSize(7);
+  doc.setTextColor(...BRAND.mute);
+  doc.text(
+    '© 2026 Syed Safiur Rahaman • Conceptualized & Developed with AI-Assisted Coding',
+    pageWidth / 2,
+    pageHeight - 14,
+    { align: 'center' }
+  );
+}
+
+function drawSummaryCards(
+  doc: jsPDF,
+  y: number,
+  summary: ReportSummary,
+  symbol: string
+) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const gap = 12;
+  const cardW = (pageWidth - 80 - gap * 2) / 3;
+  const cardH = 60;
+  const items = [
+    { label: 'Total Income', value: summary.income, color: BRAND.income },
+    { label: 'Total Expenses', value: summary.expenses, color: BRAND.expense },
+    { label: 'Net Balance', value: summary.balance, color: BRAND.balance },
+  ];
+
+  items.forEach((it, i) => {
+    const x = 40 + i * (cardW + gap);
+    // Card body
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(...BRAND.border);
+    doc.setLineWidth(0.8);
+    doc.roundedRect(x, y, cardW, cardH, 6, 6, 'FD');
+    // Accent bar
+    doc.setFillColor(...it.color);
+    doc.roundedRect(x, y, 4, cardH, 2, 2, 'F');
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...BRAND.mute);
+    doc.text(it.label.toUpperCase(), x + 14, y + 20);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.setTextColor(...it.color);
+    doc.text(fmtAmt(it.value, symbol), x + 14, y + 42);
+  });
+
+  return y + cardH + 18;
+}
+
+function drawInfoBlock(
+  doc: jsPDF,
+  y: number,
+  user: ReportUser,
+  currency: ReportCurrency,
+  dateRange: { from: Date; to: Date }
+) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const h = 66;
+  doc.setFillColor(...BRAND.soft);
+  doc.setDrawColor(...BRAND.border);
+  doc.roundedRect(40, y, pageWidth - 80, h, 6, 6, 'FD');
+
+  const rows = [
+    ['Account Holder', user.name || 'N/A', 'Currency', `${currency.symbol} ${currency.code}`],
+    ['Email', user.email || 'N/A', 'Period', `${format(dateRange.from, 'dd MMM yyyy')}  —  ${format(dateRange.to, 'dd MMM yyyy')}`],
+  ];
+
+  const colW = (pageWidth - 80) / 4;
+  rows.forEach((row, ri) => {
+    const ry = y + 22 + ri * 22;
+    for (let ci = 0; ci < 4; ci += 2) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(...BRAND.mute);
+      doc.text(row[ci].toUpperCase(), 52 + (ci / 2) * (colW * 2), ry - 6);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(...BRAND.ink);
+      doc.text(String(row[ci + 1]), 52 + (ci / 2) * (colW * 2), ry + 6);
+    }
+  });
+
+  return y + h + 16;
 }
 
 export function buildComprehensiveReportPdf({
@@ -37,104 +217,157 @@ export function buildComprehensiveReportPdf({
   dateRange,
   summary,
   transactions,
-  formatAmount,
+  formatAmount: _formatAmount,
 }: BuildComprehensiveReportPdfParams): Blob {
+  const symbol = currency.symbol;
   const sortedTransactions = [...transactions].sort(
-    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
 
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-  const docWithTable = doc as jsPDF & { lastAutoTable?: { finalY: number } };
 
-  doc.setFontSize(18);
-  doc.text('FinTrack Comprehensive Financial Report', 40, 48);
+  drawPageChrome(doc, 'Comprehensive Statement');
 
-  doc.setFontSize(10);
-  doc.text(`Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm:ss')}`, 40, 70);
-  doc.text(`User: ${user.name || 'N/A'}`, 40, 85);
-  doc.text(`Email: ${user.email || 'N/A'}`, 40, 100);
-  doc.text(`Currency: ${currency.symbol} ${currency.code}`, 40, 115);
-  doc.text(
-    `Period: ${format(dateRange.from, 'MMM d, yyyy')} - ${format(dateRange.to, 'MMM d, yyyy')}`,
-    40,
-    130,
-  );
+  let cursorY = 84;
+  cursorY = drawInfoBlock(doc, cursorY, user, currency, dateRange);
+  cursorY = drawSummaryCards(doc, cursorY, summary, symbol);
 
-  autoTable(doc, {
-    startY: 145,
-    head: [['Summary', 'Amount']],
-    body: [
-      ['Total Income', formatAmount(summary.income)],
-      ['Total Expenses', formatAmount(summary.expenses)],
-      ['Net Balance', formatAmount(summary.balance)],
-    ],
-    styles: { fontSize: 10, cellPadding: 6 },
-    headStyles: { fontStyle: 'bold' },
-  });
-
-  const categoryTotals = sortedTransactions.reduce<Record<string, { income: number; expense: number }>>(
-    (acc, transaction) => {
-      const categoryName = (CATEGORY_INFO[transaction.category] || CATEGORY_INFO.other).label;
-      if (!acc[categoryName]) {
-        acc[categoryName] = { income: 0, expense: 0 };
-      }
-      if (transaction.type === 'income') {
-        acc[categoryName].income += transaction.amount;
-      } else {
-        acc[categoryName].expense += transaction.amount;
-      }
-      return acc;
-    },
-    {},
-  );
+  // Section: Category Breakdown
+  const categoryTotals = sortedTransactions.reduce<
+    Record<string, { income: number; expense: number }>
+  >((acc, t) => {
+    const name = (CATEGORY_INFO[t.category] || CATEGORY_INFO.other).label;
+    if (!acc[name]) acc[name] = { income: 0, expense: 0 };
+    if (t.type === 'income') acc[name].income += t.amount;
+    else acc[name].expense += t.amount;
+    return acc;
+  }, {});
 
   const categoryRows = Object.entries(categoryTotals)
+    .sort((a, b) => (b[1].income + b[1].expense) - (a[1].income + a[1].expense))
     .map(([category, totals]) => [
       category,
-      formatAmount(totals.income),
-      formatAmount(totals.expense),
-      formatAmount(totals.income - totals.expense),
+      fmtAmt(totals.income, symbol),
+      fmtAmt(totals.expense, symbol),
+      fmtAmt(totals.income - totals.expense, symbol),
     ]);
 
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...BRAND.ink);
+  doc.text('Category Breakdown', 40, cursorY);
+  cursorY += 8;
+
   autoTable(doc, {
-    startY: (docWithTable.lastAutoTable?.finalY || 145) + 18,
-    head: [['Category Breakdown', 'Income', 'Expense', 'Net']],
-    body: categoryRows.length > 0 ? categoryRows : [['No category data', '-', '-', '-']],
-    styles: { fontSize: 9, cellPadding: 5 },
-    headStyles: { fontStyle: 'bold' },
+    startY: cursorY,
+    head: [['Category', 'Income', 'Expense', 'Net']],
+    body: categoryRows.length ? categoryRows : [['No data', '-', '-', '-']],
+    theme: 'grid',
+    margin: { left: 40, right: 40, bottom: 60 },
+    styles: {
+      font: 'helvetica',
+      fontSize: 9,
+      cellPadding: 6,
+      textColor: BRAND.ink,
+      lineColor: BRAND.border,
+      lineWidth: 0.4,
+    },
+    headStyles: {
+      fillColor: BRAND.primary,
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      halign: 'left',
+    },
+    alternateRowStyles: { fillColor: BRAND.stripe },
+    columnStyles: {
+      0: { fontStyle: 'bold' },
+      1: { halign: 'right', textColor: BRAND.income },
+      2: { halign: 'right', textColor: BRAND.expense },
+      3: { halign: 'right', fontStyle: 'bold' },
+    },
   });
 
-  let runningBalance = 0;
-  const transactionRows = sortedTransactions.map((transaction) => {
-    const credit = transaction.type === 'income' ? transaction.amount : 0;
-    const debit = transaction.type === 'expense' ? transaction.amount : 0;
-    runningBalance += credit - debit;
+  const afterCat = (doc as any).lastAutoTable?.finalY || cursorY;
+  cursorY = afterCat + 24;
 
+  // Section: Transaction Ledger
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...BRAND.ink);
+  if (cursorY > doc.internal.pageSize.getHeight() - 120) {
+    doc.addPage();
+    drawPageChrome(doc, 'Comprehensive Statement');
+    cursorY = 84;
+  }
+  doc.text('Transaction Ledger', 40, cursorY);
+  cursorY += 8;
+
+  let runningBalance = 0;
+  const transactionRows = sortedTransactions.map((t) => {
+    const credit = t.type === 'income' ? t.amount : 0;
+    const debit = t.type === 'expense' ? t.amount : 0;
+    runningBalance += credit - debit;
     return [
-      format(new Date(transaction.date), 'yyyy-MM-dd HH:mm'),
-      transaction.type,
-      (CATEGORY_INFO[transaction.category] || CATEGORY_INFO.other).label,
-      transaction.description,
-      credit > 0 ? credit.toFixed(2) : '-',
-      debit > 0 ? debit.toFixed(2) : '-',
-      runningBalance.toFixed(2),
-      transaction.type === 'income' ? (transaction.creditFrom || '-') : (transaction.debitTo || '-'),
-      transaction.remarks || '-',
+      format(new Date(t.date), 'dd MMM yyyy'),
+      t.type === 'income' ? 'Credit' : 'Debit',
+      (CATEGORY_INFO[t.category] || CATEGORY_INFO.other).label,
+      t.description,
+      credit > 0 ? fmtAmt(credit, symbol) : '—',
+      debit > 0 ? fmtAmt(debit, symbol) : '—',
+      fmtAmt(runningBalance, symbol),
+      (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
     ];
   });
 
   autoTable(doc, {
-    startY: (docWithTable.lastAutoTable?.finalY || 220) + 18,
-    head: [['Date', 'Type', 'Category', 'Description', 'Credit', 'Debit', 'Balance', 'From/To', 'Remarks']],
-    body: transactionRows.length > 0 ? transactionRows : [['No transactions found', '-', '-', '-', '-', '-', '-', '-', '-']],
-    styles: { fontSize: 8, cellPadding: 4, overflow: 'linebreak' },
-    headStyles: { fontStyle: 'bold' },
+    startY: cursorY,
+    head: [['Date', 'Type', 'Category', 'Description', 'Credit', 'Debit', 'Balance', 'From / To']],
+    body: transactionRows.length
+      ? transactionRows
+      : [['—', '—', '—', 'No transactions in this period', '—', '—', '—', '—']],
+    theme: 'grid',
+    margin: { left: 40, right: 40, top: 84, bottom: 60 },
+    styles: {
+      font: 'helvetica',
+      fontSize: 8,
+      cellPadding: 5,
+      textColor: BRAND.ink,
+      lineColor: BRAND.border,
+      lineWidth: 0.3,
+      overflow: 'linebreak',
+      valign: 'middle',
+    },
+    headStyles: {
+      fillColor: BRAND.primaryDark,
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+    },
+    alternateRowStyles: { fillColor: BRAND.stripe },
     columnStyles: {
-      3: { cellWidth: 120 },
-      7: { cellWidth: 90 },
-      8: { cellWidth: 90 },
+      0: { cellWidth: 62 },
+      1: { cellWidth: 42, halign: 'center' },
+      2: { cellWidth: 68 },
+      3: { cellWidth: 130 },
+      4: { halign: 'right', textColor: BRAND.income, cellWidth: 62 },
+      5: { halign: 'right', textColor: BRAND.expense, cellWidth: 62 },
+      6: { halign: 'right', fontStyle: 'bold', cellWidth: 70 },
+      7: { cellWidth: 'auto' },
+    },
+    didDrawPage: () => {
+      // Redraw chrome on pages that autoTable auto-adds
+      if ((doc as any).internal.getCurrentPageInfo().pageNumber > 1) {
+        drawPageChrome(doc, 'Comprehensive Statement');
+      }
     },
   });
+
+  // Watermark + footer on every page
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    drawWatermark(doc);
+    drawFooter(doc, p, totalPages);
+  }
 
   return doc.output('blob');
 }
