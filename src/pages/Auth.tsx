@@ -245,6 +245,14 @@ export default function Auth() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {notice && (
+            <div
+              role="status"
+              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200"
+            >
+              {notice}
+            </div>
+          )}
           {errors.form && (
             <div
               role="alert"
@@ -252,6 +260,18 @@ export default function Auth() {
             >
               {errors.form}
             </div>
+          )}
+          {pendingVerifyEmail && (
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={isResending}
+              className="w-full flex items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm font-medium text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-60"
+            >
+              {isResending
+                ? <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
+                : <><MailCheck className="w-4 h-4" /> Resend verification email</>}
+            </button>
           )}
           {mode === 'signup' && (
             <div className="space-y-1.5">
