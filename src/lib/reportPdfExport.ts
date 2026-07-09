@@ -42,7 +42,13 @@ const BRAND = {
 };
 
 const APP_NAME = 'FinTrack';
-const DEVELOPER = 'Developed by Syed Safiur Rahaman';
+
+// jsPDF's built-in helvetica uses WinAnsi encoding and cannot render many
+// currency glyphs (₹, ₨, ৳, ₦, etc.) — they show up as "¹" or blank boxes.
+// Fall back to the ISO code prefix for those, keep the symbol for ASCII-safe ones.
+const WINANSI_SAFE = /^[\x20-\x7E€£¥¢]+$/;
+const safeSymbol = (symbol: string, code: string) =>
+  WINANSI_SAFE.test(symbol) ? symbol : `${code} `;
 
 const fmtAmt = (n: number, symbol: string) => {
   const abs = Math.abs(n).toLocaleString('en-IN', {
@@ -115,7 +121,6 @@ function drawFooter(doc: jsPDF, pageNum: number, totalPages: number) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(...BRAND.mute);
-  doc.text(DEVELOPER, pageWidth / 2, pageHeight - 25, { align: 'center' });
 
   doc.text(
     `Page ${pageNum} of ${totalPages}`,
@@ -189,7 +194,7 @@ function drawInfoBlock(
   doc.roundedRect(40, y, pageWidth - 80, h, 6, 6, 'FD');
 
   const rows = [
-    ['Account Holder', user.name || 'N/A', 'Currency', `${currency.symbol} ${currency.code}`],
+    ['Account Holder', user.name || 'N/A', 'Currency', `${safeSymbol(currency.symbol, currency.code)}(${currency.code})`.trim()],
     ['Email', user.email || 'N/A', 'Period', `${format(dateRange.from, 'dd MMM yyyy')}  —  ${format(dateRange.to, 'dd MMM yyyy')}`],
   ];
 
@@ -219,7 +224,7 @@ export function buildComprehensiveReportPdf({
   transactions,
   formatAmount: _formatAmount,
 }: BuildComprehensiveReportPdfParams): Blob {
-  const symbol = currency.symbol;
+  const symbol = safeSymbol(currency.symbol, currency.code);
   const sortedTransactions = [...transactions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
@@ -344,14 +349,14 @@ export function buildComprehensiveReportPdf({
     },
     alternateRowStyles: { fillColor: BRAND.stripe },
     columnStyles: {
-      0: { cellWidth: 62 },
-      1: { cellWidth: 42, halign: 'center' },
-      2: { cellWidth: 68 },
-      3: { cellWidth: 130 },
-      4: { halign: 'right', textColor: BRAND.income, cellWidth: 62 },
-      5: { halign: 'right', textColor: BRAND.expense, cellWidth: 62 },
-      6: { halign: 'right', fontStyle: 'bold', cellWidth: 70 },
-      7: { cellWidth: 'auto' },
+      0: { cellWidth: 58 },
+      1: { cellWidth: 40, halign: 'center' },
+      2: { cellWidth: 62 },
+      3: { cellWidth: 108 },
+      4: { halign: 'right', textColor: BRAND.income, cellWidth: 58 },
+      5: { halign: 'right', textColor: BRAND.expense, cellWidth: 58 },
+      6: { halign: 'right', fontStyle: 'bold', cellWidth: 62 },
+      7: { cellWidth: 69, halign: 'left', overflow: 'linebreak' },
     },
     didDrawPage: () => {
       // Redraw chrome on pages that autoTable auto-adds
