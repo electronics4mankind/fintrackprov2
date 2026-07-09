@@ -387,6 +387,15 @@ export default function Reports() {
             >
               {selectionMode ? 'Cancel' : 'Select'}
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-white/10"
+              onClick={() => setShowPreview(true)}
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Preview
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="border-white/10">
@@ -413,6 +422,28 @@ export default function Reports() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
+        </div>
+
+        {/* Report Info Header — matches PDF/Excel layout */}
+        <div className="glass-card p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Account Holder</span>
+              <span className="text-sm font-medium truncate">{user?.name || 'N/A'}</span>
+            </div>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Currency</span>
+              <span className="text-sm font-medium">- {currency.code}</span>
+            </div>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Email</span>
+              <span className="text-sm font-medium truncate">{user?.email || 'N/A'}</span>
+            </div>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Period</span>
+              <span className="text-sm font-medium truncate">{formatPeriod(dateRange.from, dateRange.to)}</span>
+            </div>
           </div>
         </div>
 
