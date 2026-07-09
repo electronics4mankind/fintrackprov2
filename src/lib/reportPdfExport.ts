@@ -224,7 +224,7 @@ export function buildComprehensiveReportPdf({
   transactions,
   formatAmount: _formatAmount,
 }: BuildComprehensiveReportPdfParams): Blob {
-  const symbol = currency.symbol;
+  const symbol = safeSymbol(currency.symbol, currency.code);
   const sortedTransactions = [...transactions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
