@@ -42,7 +42,13 @@ const BRAND = {
 };
 
 const APP_NAME = 'FinTrack';
-const DEVELOPER = 'Developed by Syed Safiur Rahaman';
+
+// jsPDF's built-in helvetica uses WinAnsi encoding and cannot render many
+// currency glyphs (₹, ₨, ৳, ₦, etc.) — they show up as "¹" or blank boxes.
+// Fall back to the ISO code prefix for those, keep the symbol for ASCII-safe ones.
+const WINANSI_SAFE = /^[\x20-\x7E€£¥¢]+$/;
+const safeSymbol = (symbol: string, code: string) =>
+  WINANSI_SAFE.test(symbol) ? symbol : `${code} `;
 
 const fmtAmt = (n: number, symbol: string) => {
   const abs = Math.abs(n).toLocaleString('en-IN', {
