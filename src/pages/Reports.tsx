@@ -31,6 +31,9 @@ import { toast } from '@/hooks/use-toast';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { buildComprehensiveReportPdf } from '@/lib/reportPdfExport';
 import { buildComprehensiveReportExcel } from '@/lib/reportExcelExport';
+import { ReportPreviewDialog } from '@/components/reports/ReportPreviewDialog';
+import { formatSafeAmount, formatPeriod } from '@/lib/currencyFormat';
+import { Eye } from 'lucide-react';
 
 type SortField = 'date' | 'amount' | 'category';
 type SortOrder = 'asc' | 'desc';
@@ -54,6 +57,7 @@ export default function Reports() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
   const [showModal, setShowModal] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   // Apply date preset
   const handleDatePreset = (preset: DatePreset) => {
@@ -185,55 +189,58 @@ export default function Reports() {
     const sortedTransactions = [...filteredTransactions].sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
     );
-    
-    // User info header
+
+    const fmt = (n: number) => formatSafeAmount(n, currency.symbol, currency.code);
+
+    // User info header — label/value on the same row, matches PDF layout
     const userInfoLines = [
-      `Report Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm:ss')}`,
-      `User: ${user?.name || 'N/A'}`,
-      `Email: ${user?.email || 'N/A'}`,
-      `Currency: ${currency.symbol} ${currency.code}`,
-      `Period: ${format(dateRange.from, 'MMM d, yyyy')} - ${format(dateRange.to, 'MMM d, yyyy')}`,
+      `Account Holder,${user?.name || 'N/A'}`,
+      `Email,${user?.email || 'N/A'}`,
+      `Period,${formatPeriod(dateRange.from, dateRange.to)}`,
+      `Currency,- ${currency.code}`,
+      `Generated,${format(new Date(), 'dd MMM yyyy, HH:mm')}`,
       '',
     ];
-    
-    const headers = ['Date', 'Type', 'Category', 'Description', 'Recurring', 'Credit', 'Debit', 'Balance', 'From/To', 'Remarks'];
-    
+
+    const headers = ['Date', 'Type', 'Category', 'Description', 'Recurring', 'Credit', 'Debit', 'Balance', 'From / To', 'Remarks'];
+
     let runningBalance = 0;
-    const rows = sortedTransactions.map(t => {
+    const rows = sortedTransactions.map((t) => {
       const credit = t.type === 'income' ? t.amount : 0;
       const debit = t.type === 'expense' ? t.amount : 0;
       runningBalance += credit - debit;
-      
+
       return [
         format(new Date(t.date), 'yyyy-MM-dd HH:mm'),
-        t.type,
+        t.type === 'income' ? 'Credit' : 'Debit',
         CATEGORY_INFO[t.category].label,
         t.description,
         t.isRecurring ? 'Template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'Generated' : ''),
-        credit > 0 ? credit.toFixed(2) : '',
-        debit > 0 ? debit.toFixed(2) : '',
-        runningBalance.toFixed(2),
-        t.type === 'income' ? t.creditFrom : t.debitTo,
+        credit > 0 ? fmt(credit) : '',
+        debit > 0 ? fmt(debit) : '',
+        fmt(runningBalance),
+        (t.type === 'income' ? t.creditFrom : t.debitTo) || '',
         t.remarks || '',
       ];
     });
-    
-    // Summary
+
     const summaryLines = [
       '',
-      `Total Income: ${formatAmount(stats.income)}`,
-      `Total Expenses: ${formatAmount(stats.expenses)}`,
-      `Net Balance: ${formatAmount(stats.balance)}`,
+      `Total Income,${fmt(stats.income)}`,
+      `Total Expenses,${fmt(stats.expenses)}`,
+      `Net Balance,${fmt(stats.balance)}`,
     ];
-    
-    const csv = [
+
+    // UTF-8 BOM prevents Excel from interpreting bytes as Latin-1 (the "â‚¹" artifact).
+    const BOM = '\uFEFF';
+    const csv = BOM + [
       ...userInfoLines,
-      headers.map(h => `"${h}"`).join(','),
-      ...rows.map(row => row.map(cell => `"${cell || ''}"`).join(',')),
+      headers.map((h) => `"${h}"`).join(','),
+      ...rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')),
       ...summaryLines,
     ].join('\n');
-    
-    downloadFile(csv, `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`, 'text/csv');
+
+    downloadFile(csv, `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`, 'text/csv;charset=utf-8');
   };
 
   const exportToJSON = () => {
@@ -246,35 +253,42 @@ export default function Reports() {
       const credit = t.type === 'income' ? t.amount : 0;
       const debit = t.type === 'expense' ? t.amount : 0;
       runningBalance += credit - debit;
-      
+
       return {
         ...t,
         credit,
         debit,
         balance: runningBalance,
+        amountFormatted: formatSafeAmount(t.amount, currency.symbol, currency.code),
+        creditFormatted: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : null,
+        debitFormatted: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : null,
+        balanceFormatted: formatSafeAmount(runningBalance, currency.symbol, currency.code),
         recurringSource: t.isRecurring ? 'template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'generated-instance' : null),
       };
     });
-    
+
     const exportData = {
       report: {
         generatedAt: new Date().toISOString(),
-        user: {
-          name: user?.name || null,
-          email: user?.email || null,
-        },
+        accountHolder: user?.name || null,
+        email: user?.email || null,
         currency: {
           code: currency.code,
           symbol: currency.symbol,
+          label: `- ${currency.code}`,
         },
         period: {
           from: dateRange.from.toISOString(),
           to: dateRange.to.toISOString(),
+          label: formatPeriod(dateRange.from, dateRange.to),
         },
         summary: {
           totalIncome: stats.income,
           totalExpenses: stats.expenses,
           netBalance: stats.balance,
+          totalIncomeFormatted: formatSafeAmount(stats.income, currency.symbol, currency.code),
+          totalExpensesFormatted: formatSafeAmount(stats.expenses, currency.symbol, currency.code),
+          netBalanceFormatted: formatSafeAmount(stats.balance, currency.symbol, currency.code),
         },
       },
       transactions: transactionData,
@@ -373,6 +387,15 @@ export default function Reports() {
             >
               {selectionMode ? 'Cancel' : 'Select'}
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-white/10"
+              onClick={() => setShowPreview(true)}
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Preview
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="border-white/10">
@@ -399,6 +422,28 @@ export default function Reports() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
+        </div>
+
+        {/* Report Info Header — matches PDF/Excel layout */}
+        <div className="glass-card p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Account Holder</span>
+              <span className="text-sm font-medium truncate">{user?.name || 'N/A'}</span>
+            </div>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Currency</span>
+              <span className="text-sm font-medium">- {currency.code}</span>
+            </div>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Email</span>
+              <span className="text-sm font-medium truncate">{user?.email || 'N/A'}</span>
+            </div>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Period</span>
+              <span className="text-sm font-medium truncate">{formatPeriod(dateRange.from, dateRange.to)}</span>
+            </div>
           </div>
         </div>
 
@@ -653,6 +698,20 @@ export default function Reports() {
         open={showModal} 
         onClose={() => { setShowModal(false); setEditingTransaction(undefined); }}
         transaction={editingTransaction}
+      />
+
+      <ReportPreviewDialog
+        open={showPreview}
+        onClose={() => setShowPreview(false)}
+        user={{ name: user?.name, email: user?.email }}
+        currency={{ code: currency.code, symbol: currency.symbol }}
+        dateRange={dateRange}
+        summary={stats}
+        transactions={filteredTransactions}
+        onExportPdf={() => { setShowPreview(false); exportToPDF(); }}
+        onExportExcel={() => { setShowPreview(false); exportToExcel(); }}
+        onExportCsv={() => { setShowPreview(false); exportToCSV(); }}
+        onExportJson={() => { setShowPreview(false); exportToJSON(); }}
       />
     </AppLayout>
   );
