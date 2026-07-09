@@ -194,7 +194,7 @@ function drawInfoBlock(
   doc.roundedRect(40, y, pageWidth - 80, h, 6, 6, 'FD');
 
   const rows = [
-    ['Account Holder', user.name || 'N/A', 'Currency', `${currency.symbol} ${currency.code}`],
+    ['Account Holder', user.name || 'N/A', 'Currency', `${safeSymbol(currency.symbol, currency.code)}(${currency.code})`.trim()],
     ['Email', user.email || 'N/A', 'Period', `${format(dateRange.from, 'dd MMM yyyy')}  —  ${format(dateRange.to, 'dd MMM yyyy')}`],
   ];
 
