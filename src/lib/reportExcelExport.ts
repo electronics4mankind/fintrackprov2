@@ -148,10 +148,10 @@ export async function buildComprehensiveReportExcel({
 
   styleTitleBanner(s1, 1, 5, 'Comprehensive Financial Statement', period);
 
-  // Info block
+  // Info block (label + value on same row)
   const infoStart = 4;
   const info = [
-    ['Account Holder', user.name || 'N/A', '', 'Currency', `${currency.symbol}  ${currency.code}`],
+    ['Account Holder', user.name || 'N/A', '', 'Currency', `${currency.code}`],
     ['Email', user.email || 'N/A', '', 'Report Period', period],
     ['Generated On', format(new Date(), 'dd MMM yyyy, HH:mm'), '', 'Total Records', transactions.length],
   ];

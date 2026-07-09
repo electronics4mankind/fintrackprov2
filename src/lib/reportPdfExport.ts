@@ -188,29 +188,38 @@ function drawInfoBlock(
   dateRange: { from: Date; to: Date }
 ) {
   const pageWidth = doc.internal.pageSize.getWidth();
-  const h = 66;
+  const h = 56;
   doc.setFillColor(...BRAND.soft);
   doc.setDrawColor(...BRAND.border);
   doc.roundedRect(40, y, pageWidth - 80, h, 6, 6, 'FD');
 
   const rows = [
-    ['Account Holder', user.name || 'N/A', 'Currency', `${safeSymbol(currency.symbol, currency.code)}(${currency.code})`.trim()],
-    ['Email', user.email || 'N/A', 'Period', `${format(dateRange.from, 'dd MMM yyyy')}  —  ${format(dateRange.to, 'dd MMM yyyy')}`],
+    [
+      { label: 'Account Holder', value: user.name || 'N/A' },
+      { label: 'Currency', value: currency.code },
+    ],
+    [
+      { label: 'Email', value: user.email || 'N/A' },
+      { label: 'Period', value: `${format(dateRange.from, 'dd MMM yyyy')} — ${format(dateRange.to, 'dd MMM yyyy')}` },
+    ],
   ];
 
-  const colW = (pageWidth - 80) / 4;
+  const colW = (pageWidth - 80) / 2;
   rows.forEach((row, ri) => {
     const ry = y + 22 + ri * 22;
-    for (let ci = 0; ci < 4; ci += 2) {
+    row.forEach((item, ci) => {
+      const cx = 52 + ci * colW;
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
       doc.setTextColor(...BRAND.mute);
-      doc.text(row[ci].toUpperCase(), 52 + (ci / 2) * (colW * 2), ry - 6);
+      const label = `${item.label.toUpperCase()}  `;
+      doc.text(label, cx, ry);
+      const labelWidth = doc.getTextWidth(label);
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
       doc.setTextColor(...BRAND.ink);
-      doc.text(String(row[ci + 1]), 52 + (ci / 2) * (colW * 2), ry + 6);
-    }
+      doc.text(String(item.value), cx + labelWidth, ry);
+    });
   });
 
   return y + h + 16;
