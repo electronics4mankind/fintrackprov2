@@ -253,35 +253,42 @@ export default function Reports() {
       const credit = t.type === 'income' ? t.amount : 0;
       const debit = t.type === 'expense' ? t.amount : 0;
       runningBalance += credit - debit;
-      
+
       return {
         ...t,
         credit,
         debit,
         balance: runningBalance,
+        amountFormatted: formatSafeAmount(t.amount, currency.symbol, currency.code),
+        creditFormatted: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : null,
+        debitFormatted: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : null,
+        balanceFormatted: formatSafeAmount(runningBalance, currency.symbol, currency.code),
         recurringSource: t.isRecurring ? 'template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'generated-instance' : null),
       };
     });
-    
+
     const exportData = {
       report: {
         generatedAt: new Date().toISOString(),
-        user: {
-          name: user?.name || null,
-          email: user?.email || null,
-        },
+        accountHolder: user?.name || null,
+        email: user?.email || null,
         currency: {
           code: currency.code,
           symbol: currency.symbol,
+          label: `- ${currency.code}`,
         },
         period: {
           from: dateRange.from.toISOString(),
           to: dateRange.to.toISOString(),
+          label: formatPeriod(dateRange.from, dateRange.to),
         },
         summary: {
           totalIncome: stats.income,
           totalExpenses: stats.expenses,
           netBalance: stats.balance,
+          totalIncomeFormatted: formatSafeAmount(stats.income, currency.symbol, currency.code),
+          totalExpensesFormatted: formatSafeAmount(stats.expenses, currency.symbol, currency.code),
+          netBalanceFormatted: formatSafeAmount(stats.balance, currency.symbol, currency.code),
         },
       },
       transactions: transactionData,
