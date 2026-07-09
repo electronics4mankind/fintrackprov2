@@ -121,7 +121,6 @@ function drawFooter(doc: jsPDF, pageNum: number, totalPages: number) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(...BRAND.mute);
-  doc.text(DEVELOPER, pageWidth / 2, pageHeight - 25, { align: 'center' });
 
   doc.text(
     `Page ${pageNum} of ${totalPages}`,
