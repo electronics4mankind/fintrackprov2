@@ -699,6 +699,20 @@ export default function Reports() {
         onClose={() => { setShowModal(false); setEditingTransaction(undefined); }}
         transaction={editingTransaction}
       />
+
+      <ReportPreviewDialog
+        open={showPreview}
+        onClose={() => setShowPreview(false)}
+        user={{ name: user?.name, email: user?.email }}
+        currency={{ code: currency.code, symbol: currency.symbol }}
+        dateRange={dateRange}
+        summary={stats}
+        transactions={filteredTransactions}
+        onExportPdf={() => { setShowPreview(false); exportToPDF(); }}
+        onExportExcel={() => { setShowPreview(false); exportToExcel(); }}
+        onExportCsv={() => { setShowPreview(false); exportToCSV(); }}
+        onExportJson={() => { setShowPreview(false); exportToJSON(); }}
+      />
     </AppLayout>
   );
 }
