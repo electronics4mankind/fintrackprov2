@@ -349,14 +349,14 @@ export function buildComprehensiveReportPdf({
     },
     alternateRowStyles: { fillColor: BRAND.stripe },
     columnStyles: {
-      0: { cellWidth: 62 },
-      1: { cellWidth: 42, halign: 'center' },
-      2: { cellWidth: 68 },
-      3: { cellWidth: 130 },
-      4: { halign: 'right', textColor: BRAND.income, cellWidth: 62 },
-      5: { halign: 'right', textColor: BRAND.expense, cellWidth: 62 },
-      6: { halign: 'right', fontStyle: 'bold', cellWidth: 70 },
-      7: { cellWidth: 'auto' },
+      0: { cellWidth: 58 },
+      1: { cellWidth: 40, halign: 'center' },
+      2: { cellWidth: 62 },
+      3: { cellWidth: 108 },
+      4: { halign: 'right', textColor: BRAND.income, cellWidth: 58 },
+      5: { halign: 'right', textColor: BRAND.expense, cellWidth: 58 },
+      6: { halign: 'right', fontStyle: 'bold', cellWidth: 62 },
+      7: { cellWidth: 69, halign: 'left', overflow: 'linebreak' },
     },
     didDrawPage: () => {
       // Redraw chrome on pages that autoTable auto-adds
