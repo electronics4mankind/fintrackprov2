@@ -47,9 +47,9 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
 
   // Reactive custom categories (updated by AppContext / Manager page)
   const customCats = useSyncExternalStore(
-    (fn) => subscribeCustomCategories(fn) as unknown as () => void,
-    () => getAllCustomCategories(),
-    () => getAllCustomCategories(),
+    subscribeCustomCategories,
+    getAllCustomCategories,
+    getAllCustomCategories,
   );
   const customIncome = customCats.filter((c) => c.type === 'income').map((c) => `c_${c.id}`);
   const customExpense = customCats.filter((c) => c.type === 'expense').map((c) => `c_${c.id}`);

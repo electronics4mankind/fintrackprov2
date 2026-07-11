@@ -18,9 +18,9 @@ export const setCustomCategories = (list: CustomCategory[]) => {
   listeners.forEach((l) => l());
 };
 
-export const subscribeCustomCategories = (fn: () => void) => {
+export const subscribeCustomCategories = (fn: () => void): (() => void) => {
   listeners.add(fn);
-  return () => listeners.delete(fn);
+  return () => { listeners.delete(fn); };
 };
 
 export const getAllCustomCategories = (): CustomCategory[] =>
