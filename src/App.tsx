@@ -31,6 +31,7 @@ import NotificationHistory from "./pages/NotificationHistory";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import CategoriesManager from "./pages/CategoriesManager";
 
 const queryClient = new QueryClient();
 
@@ -68,6 +69,7 @@ const App = () => (
               <Route path="/contact" element={<Contact />} />
               <Route path="/help" element={<Help />} />
               <Route path="/notifications" element={<NotificationHistory />} />
+              <Route path="/categories" element={<CategoriesManager />} />
               <Route path="/menu" element={<Navigate to="/settings" replace />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

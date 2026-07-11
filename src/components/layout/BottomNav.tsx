@@ -1,13 +1,13 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { 
-  Search, 
-  BarChart3, 
-  Home, 
-  PieChart, 
-  MoreHorizontal, 
-  Settings, 
-  Sparkles, 
-  RefreshCw, 
+import {
+  Search,
+  BarChart3,
+  Home,
+  PieChart,
+  MoreHorizontal,
+  Settings,
+  Sparkles,
+  RefreshCw,
   LogOut,
   User,
   Share2,
@@ -21,7 +21,8 @@ import {
   Bell,
   TrendingDown,
   ShieldCheck,
-  MessageSquareText
+  MessageSquareText,
+  Tag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
@@ -41,19 +42,22 @@ interface NavItem {
   path: string;
 }
 
-const navItems: NavItem[] = [
+const leftItems: NavItem[] = [
   { icon: Search, label: 'Search', path: '/search' },
   { icon: BarChart3, label: 'Reports', path: '/reports' },
-  { icon: Home, label: 'Home', path: '/dashboard' },
+];
+const rightItems: NavItem[] = [
   { icon: PieChart, label: 'Budgets', path: '/budgets' },
   { icon: MoreHorizontal, label: 'More', path: '/menu' },
 ];
+const homeItem: NavItem = { icon: Home, label: 'Home', path: '/dashboard' };
 
 const menuSections = [
   {
     title: 'Features',
     items: [
       { icon: Settings, label: 'Settings', path: '/settings', description: 'Currency, preferences' },
+      { icon: Tag, label: 'Categories', path: '/categories', description: 'Add & rename your own categories' },
       { icon: User, label: 'Profile', path: '/profile', description: 'Your personal info' },
       { icon: Bell, label: 'Notifications', path: '/notifications', description: 'Budget alerts history' },
       { icon: Target, label: 'Savings Goals', path: '/savings-goals', description: 'Track your targets' },
@@ -86,20 +90,47 @@ export function BottomNav() {
   const navigate = useNavigate();
   const { logout } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showShareSheet, setShowShareSheet] = useState(false);
   const { unreadCount } = useUnreadNotifications();
 
-  // Reopen the More sheet when returning from a sub-page via goBackToMore()
   useEffect(() => {
     if (consumeMoreFlag()) setMenuOpen(true);
   }, [location.pathname]);
 
-  const handleNavClick = (item: NavItem) => {
-    if (item.label === 'More') {
-      setMenuOpen(true);
-    } else {
+  const handleNav = (item: NavItem) => {
+    if (item.label === 'More') setMenuOpen(true);
+    else {
       setMenuOpen(false);
       navigate(item.path);
     }
+  };
+
+  const isActive = (p: string) => location.pathname === p;
+  const homeActive = isActive('/dashboard');
+
+  const NavButton = ({ item }: { item: NavItem }) => {
+    const active = isActive(item.path);
+    return (
+      <button
+        onClick={() => handleNav(item)}
+        className="flex-1 flex flex-col items-center justify-center gap-1 py-2 min-w-0"
+      >
+        <div className="relative">
+          <item.icon className={cn('w-6 h-6', active ? 'text-foreground' : 'text-foreground/70')} strokeWidth={active ? 2.4 : 2} />
+          {item.label === 'More' && unreadCount > 0 && (
+            <Badge
+              variant="destructive"
+              className="absolute -top-2 -right-2 h-4 min-w-4 px-1 text-[10px] flex items-center justify-center"
+            >
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </Badge>
+          )}
+        </div>
+        <span className={cn('text-[13px] font-medium', active ? 'text-foreground' : 'text-foreground/70')}>
+          {item.label}
+        </span>
+      </button>
+    );
   };
 
   const handleLogout = async () => {
@@ -108,31 +139,18 @@ export function BottomNav() {
     navigate('/auth');
   };
 
-  const [showShareSheet, setShowShareSheet] = useState(false);
-
   const shareUrl = window.location.origin;
   const shareText = 'Check out FinTrack - Your personal finance companion for smarter money management!';
 
   const handleShare = async () => {
-    const shareData = {
-      title: 'FinTrack',
-      text: shareText,
-      url: shareUrl,
-    };
-
+    const shareData = { title: 'FinTrack', text: shareText, url: shareUrl };
     try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else {
-        setShowShareSheet(true);
-      }
+      if (navigator.share) await navigator.share(shareData);
+      else setShowShareSheet(true);
     } catch (err) {
-      if ((err as Error).name !== 'AbortError' && (err as Error).name !== 'NotAllowedError') {
-        console.error('Share failed:', err);
-        setShowShareSheet(true);
-      } else if ((err as Error).name === 'NotAllowedError') {
-        setShowShareSheet(true);
-      }
+      const name = (err as Error).name;
+      if (name !== 'AbortError' && name !== 'NotAllowedError') setShowShareSheet(true);
+      else if (name === 'NotAllowedError') setShowShareSheet(true);
     }
   };
 
@@ -143,6 +161,16 @@ export function BottomNav() {
       setShowShareSheet(false);
     } catch {
       toast({ title: 'Copy failed', description: 'Please copy manually.', variant: 'destructive' });
+    }
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast({ title: 'Link copied!', description: 'Share link has been copied to clipboard.' });
+      setShowShareSheet(false);
+    } catch {
+      toast({ title: 'Copy failed', description: 'Please copy the link manually.', variant: 'destructive' });
     }
   };
 
@@ -157,74 +185,65 @@ export function BottomNav() {
     { label: 'LinkedIn', icon: '💼', url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}` },
   ];
 
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      toast({ title: 'Link copied!', description: 'Share link has been copied to clipboard.' });
-      setShowShareSheet(false);
-    } catch {
-      toast({ title: 'Copy failed', description: 'Please copy the link manually.', variant: 'destructive' });
-    }
-  };
-
   return (
     <>
-      {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border safe-area-pb">
-        <div className="max-w-screen-xl mx-auto px-2">
-          <div className="flex items-center justify-around py-2">
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              const isHome = item.label === 'Home';
+      {/* Bottom Nav — dark bar with raised center Home button */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 safe-area-pb pointer-events-none">
+        <div className="relative max-w-screen-xl mx-auto pointer-events-auto">
+          {/* Dark bar */}
+          <div className="mx-0 bg-[#111] dark:bg-[#0a0a0a] text-white shadow-[0_-4px_20px_rgba(0,0,0,0.35)]">
+            <div className="flex items-end justify-between px-2 pt-2 pb-2">
+              {/* Left group */}
+              <div className="flex flex-1 justify-around text-white/90">
+                {leftItems.map((item) => (
+                  <NavButton key={item.label} item={item} />
+                ))}
+              </div>
 
-              return (
-                <button
-                  key={item.label}
-                  onClick={() => handleNavClick(item)}
-                  className={cn(
-                    'nav-item flex-1 max-w-[72px]',
-                    isHome ? '' : (isActive ? 'nav-item-active' : 'nav-item-inactive')
-                  )}
-                >
-                  {isHome ? (
-                    <div className="w-12 h-12 -mt-6 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
-                      <item.icon className="w-6 h-6 text-primary-foreground" />
-                    </div>
-                  ) : (
-                    <div className="relative">
-                      <item.icon className={cn('w-5 h-5', isActive && 'text-primary')} />
-                      {item.label === 'More' && unreadCount > 0 && (
-                        <Badge 
-                          variant="destructive" 
-                          className="absolute -top-2 -right-2 h-4 min-w-4 px-1 text-[10px] flex items-center justify-center"
-                        >
-                          {unreadCount > 9 ? '9+' : unreadCount}
-                        </Badge>
-                      )}
-                    </div>
-                  )}
-                  {!isHome && <span className="text-xs font-medium">{item.label}</span>}
-                </button>
-              );
-            })}
+              {/* Center spacer for the raised Home button */}
+              <div className="w-20 shrink-0" aria-hidden />
+
+              {/* Right group */}
+              <div className="flex flex-1 justify-around text-white/90">
+                {rightItems.map((item) => (
+                  <NavButton key={item.label} item={item} />
+                ))}
+              </div>
+            </div>
           </div>
+
+          {/* Raised Home button */}
+          <button
+            onClick={() => handleNav(homeItem)}
+            aria-label="Home"
+            className={cn(
+              'absolute left-1/2 -translate-x-1/2 -top-6',
+              'w-16 h-16 rounded-full flex items-center justify-center',
+              'bg-primary shadow-lg shadow-primary/40 ring-4 ring-[#111] dark:ring-[#0a0a0a]',
+              'transition-transform active:scale-95',
+              homeActive && 'scale-105',
+            )}
+          >
+            <Home className="w-7 h-7 text-primary-foreground" strokeWidth={2.4} />
+          </button>
+          <span className="absolute left-1/2 -translate-x-1/2 bottom-1 text-[13px] font-semibold text-white pointer-events-none">
+            Home
+          </span>
         </div>
       </nav>
 
-      {/* Modern Menu Sheet */}
+      {/* More sheet */}
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="bottom" className="bg-card border-border rounded-t-3xl max-h-[85vh]">
           <SheetHeader className="pb-4">
             <div className="w-12 h-1.5 bg-muted rounded-full mx-auto mb-4" />
             <SheetTitle className="font-display text-xl text-left">More Options</SheetTitle>
           </SheetHeader>
-          
           <ScrollArea className="h-[calc(85vh-120px)]">
             <div className="space-y-6 pb-4">
-              {/* Emergency Fund */}
               <button
                 onClick={() => { navigate('/emergency-fund'); setMenuOpen(false); }}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-destructive/10 to-primary/10 hover:from-destructive/20 hover:to-primary/20 transition-colors text-left border border-destructive/20"
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-destructive/10 to-primary/10 hover:from-destructive/20 hover:to-primary/20 text-left border border-destructive/20"
               >
                 <div className="w-12 h-12 rounded-xl bg-destructive/15 flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5 text-destructive" />
@@ -234,11 +253,9 @@ export function BottomNav() {
                   <p className="text-sm text-muted-foreground">Your safety net savings</p>
                 </div>
               </button>
-
-              {/* Import from SMS */}
               <button
                 onClick={() => { navigate('/import-sms'); setMenuOpen(false); }}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-primary/10 to-accent/10 hover:from-primary/20 hover:to-accent/20 transition-colors text-left border border-primary/20"
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-primary/10 to-accent/10 hover:from-primary/20 hover:to-accent/20 text-left border border-primary/20"
               >
                 <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
                   <MessageSquareText className="w-5 h-5 text-primary" />
@@ -248,11 +265,9 @@ export function BottomNav() {
                   <p className="text-sm text-muted-foreground">Auto-track bank & UPI alerts (Android)</p>
                 </div>
               </button>
-
-              {/* Share Button */}
               <button
                 onClick={handleShare}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-primary/10 hover:bg-primary/20 transition-colors text-left border border-primary/20"
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-primary/10 hover:bg-primary/20 text-left border border-primary/20"
               >
                 <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
                   <Share2 className="w-5 h-5 text-primary" />
@@ -263,7 +278,6 @@ export function BottomNav() {
                 </div>
               </button>
 
-              {/* Menu Sections */}
               {menuSections.map((section) => (
                 <div key={section.title}>
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 px-1">
@@ -273,8 +287,8 @@ export function BottomNav() {
                     {section.items.map((item) => (
                       <button
                         key={item.path}
-                  onClick={() => { setMenuOpen(false); navigate(item.path); }}
-                        className="w-full flex items-center gap-4 p-4 rounded-2xl bg-muted/50 hover:bg-muted transition-colors text-left"
+                        onClick={() => { setMenuOpen(false); navigate(item.path); }}
+                        className="w-full flex items-center gap-4 p-4 rounded-2xl bg-muted/50 hover:bg-muted text-left"
                       >
                         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
                           <item.icon className="w-5 h-5 text-primary" />
@@ -290,7 +304,6 @@ export function BottomNav() {
               ))}
 
               <Separator className="bg-border" />
-
               <Button
                 variant="ghost"
                 onClick={handleLogout}
@@ -304,7 +317,7 @@ export function BottomNav() {
         </SheetContent>
       </Sheet>
 
-      {/* Share Options Sheet */}
+      {/* Share Sheet */}
       <Sheet open={showShareSheet} onOpenChange={setShowShareSheet}>
         <SheetContent side="bottom" className="bg-card border-border rounded-t-3xl max-h-[60vh]">
           <SheetHeader className="pb-4">
@@ -312,12 +325,12 @@ export function BottomNav() {
             <SheetTitle className="font-display text-xl text-left">Share FinTrack</SheetTitle>
           </SheetHeader>
           <div className="grid grid-cols-4 gap-4 pb-4">
-            {shareOptions.map((opt) => (
+            {shareOptions.map((opt) =>
               opt.action ? (
                 <button
                   key={opt.label}
                   onClick={opt.action}
-                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted"
                 >
                   <span className="text-2xl">{opt.icon}</span>
                   <span className="text-xs font-medium text-center">{opt.label}</span>
@@ -328,20 +341,17 @@ export function BottomNav() {
                   href={opt.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => {
-                    setShowShareSheet(false);
-                    setMenuOpen(false);
-                  }}
-                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+                  onClick={() => { setShowShareSheet(false); setMenuOpen(false); }}
+                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted"
                 >
                   <span className="text-2xl">{opt.icon}</span>
                   <span className="text-xs font-medium text-center">{opt.label}</span>
                 </a>
-              )
-            ))}
+              ),
+            )}
             <button
               onClick={handleCopyLink}
-              className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted transition-colors"
+              className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted"
             >
               <span className="text-2xl">🔗</span>
               <span className="text-xs font-medium">Copy Link</span>
