@@ -621,6 +621,12 @@ export default function Reports() {
         dateRange={dateRange}
         summary={stats}
         transactions={filteredTransactions}
+        csvDelimiter={csvDelimiter}
+        csvBom={csvBom}
+        onCsvOptionsChange={(o) => {
+          if (o.delimiter !== undefined) setCsvDelimiter(o.delimiter);
+          if (o.bom !== undefined) setCsvBom(o.bom);
+        }}
         onExportPdf={() => { setShowPreview(false); exportToPDF(); }}
         onExportExcel={() => { setShowPreview(false); exportToExcel(); }}
         onExportCsv={() => { setShowPreview(false); exportToCSV(); }}
