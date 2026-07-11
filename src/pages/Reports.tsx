@@ -110,27 +110,23 @@ export default function Reports() {
   const filteredTransactions = useMemo(() => {
     let result = [...transactions];
 
-    // Search filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(t => 
         t.description.toLowerCase().includes(query) ||
         t.remarks?.toLowerCase().includes(query) ||
-        CATEGORY_INFO[t.category].label.toLowerCase().includes(query)
+        getCategoryLabel(t.category).toLowerCase().includes(query)
       );
     }
 
-    // Type filter
     if (typeFilter !== 'all') {
       result = result.filter(t => t.type === typeFilter);
     }
 
-    // Category filter
     if (categoryFilter !== 'all') {
       result = result.filter(t => t.category === categoryFilter);
     }
 
-    // Date range filter
     result = result.filter(t => 
       isWithinInterval(new Date(t.date), {
         start: startOfDay(dateRange.from),
@@ -138,10 +134,8 @@ export default function Reports() {
       })
     );
 
-    // Sorting
     result.sort((a, b) => {
       let comparison = 0;
-      
       switch (sortField) {
         case 'date':
           comparison = new Date(a.date).getTime() - new Date(b.date).getTime();
@@ -150,17 +144,15 @@ export default function Reports() {
           comparison = a.amount - b.amount;
           break;
         case 'category':
-          comparison = CATEGORY_INFO[a.category].label.localeCompare(CATEGORY_INFO[b.category].label);
+          comparison = getCategoryLabel(a.category).localeCompare(getCategoryLabel(b.category));
           break;
       }
-      
       return sortOrder === 'asc' ? comparison : -comparison;
     });
 
     return result;
   }, [transactions, searchQuery, typeFilter, categoryFilter, dateRange, sortField, sortOrder]);
 
-  // Stats
   const stats = useMemo(() => {
     const income = filteredTransactions
       .filter(t => t.type === 'income')
@@ -171,20 +163,14 @@ export default function Reports() {
     return { income, expenses, balance: income - expenses };
   }, [filteredTransactions]);
 
-  // Pie chart data
   const pieData = useMemo(() => {
     const incomeByCategory: Record<string, number> = {};
     const expenseByCategory: Record<string, number> = {};
-
     filteredTransactions.forEach(t => {
-      const label = CATEGORY_INFO[t.category].label;
-      if (t.type === 'income') {
-        incomeByCategory[label] = (incomeByCategory[label] || 0) + t.amount;
-      } else {
-        expenseByCategory[label] = (expenseByCategory[label] || 0) + t.amount;
-      }
+      const label = getCategoryLabel(t.category);
+      if (t.type === 'income') incomeByCategory[label] = (incomeByCategory[label] || 0) + t.amount;
+      else expenseByCategory[label] = (expenseByCategory[label] || 0) + t.amount;
     });
-
     return {
       income: Object.entries(incomeByCategory).map(([name, value]) => ({ name, value })),
       expense: Object.entries(expenseByCategory).map(([name, value]) => ({ name, value })),
