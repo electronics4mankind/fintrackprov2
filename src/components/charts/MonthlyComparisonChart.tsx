@@ -6,7 +6,7 @@ import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval, eachMont
 import { Button } from '@/components/ui/button';
 import { BarChart3 } from 'lucide-react';
 
-type TimeRange = '3m' | '6m' | '12m';
+type TimeRange = '3m' | '6m' | '9m' | '12m';
 
 export function MonthlyComparisonChart() {
   const { transactions, formatAmount } = useApp();
@@ -14,7 +14,7 @@ export function MonthlyComparisonChart() {
 
   const chartData = useMemo(() => {
     const now = new Date();
-    const monthsBack = timeRange === '3m' ? 2 : timeRange === '6m' ? 5 : 11;
+    const monthsBack = timeRange === '3m' ? 2 : timeRange === '6m' ? 5 : timeRange === '9m' ? 8 : 11;
     
     const months = eachMonthOfInterval({
       start: subMonths(now, monthsBack),
