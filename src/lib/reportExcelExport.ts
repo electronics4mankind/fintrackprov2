@@ -25,7 +25,7 @@ interface BuildExcelParams {
 }
 
 const APP_NAME = 'FinTrack';
-const DEVELOPER = 'Developed by Syed Safiur Rahaman';
+const CREDIT = '© 2026 Syed Safiur Rahaman • Conceptualized & Developed with AI-Assisted Coding';
 
 // Palette (ARGB hex)
 const C = {
@@ -118,7 +118,7 @@ export async function buildComprehensiveReportExcel({
 
   const fmt = currencyFmt(currency.symbol);
   const period = `${format(dateRange.from, 'dd MMM yyyy')} — ${format(dateRange.to, 'dd MMM yyyy')}`;
-  const footerText = `&L&"Calibri,Bold"&10${APP_NAME}&C&"Calibri,Italic"&9${DEVELOPER}&R&"Calibri,Regular"&9Page &P of &N`;
+  const footerText = `&L&"Calibri,Bold"&10${APP_NAME}&C&"Calibri,Italic"&8${CREDIT}&R&"Calibri,Regular"&9Page &P of &N`;
   const headerText = `&C&"Calibri,Bold"&12${APP_NAME} — Financial Report`;
 
   const applyPage = (ws: ExcelJS.Worksheet) => {
@@ -222,7 +222,8 @@ export async function buildComprehensiveReportExcel({
 
   const catTotals: Record<string, { income: number; expense: number; count: number }> = {};
   transactions.forEach((t) => {
-    const name = (CATEGORY_INFO[t.category] || CATEGORY_INFO.other).label;
+    const info = CATEGORY_INFO[t.category] || CATEGORY_INFO.other;
+    const name = info.label;
     if (!catTotals[name]) catTotals[name] = { income: 0, expense: 0, count: 0 };
     if (t.type === 'income') catTotals[name].income += t.amount;
     else catTotals[name].expense += t.amount;

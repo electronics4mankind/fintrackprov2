@@ -1,10 +1,11 @@
-import { Transaction, CATEGORY_INFO } from '@/types';
+import { Transaction, Category } from '@/types';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
 import { useApp } from '@/contexts/AppContext';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import { motion } from 'framer-motion';
+import { getCategoryInfo } from '@/lib/categoryResolver';
 
 interface TransactionCardProps {
   transaction: Transaction;
@@ -22,7 +23,10 @@ export function TransactionCard({
   onClick 
 }: TransactionCardProps) {
   const { formatAmount } = useApp();
-  const categoryInfo = CATEGORY_INFO[transaction.category] || CATEGORY_INFO.other;
+  const categoryInfo = getCategoryInfo(transaction.category);
+  const iconCat = (typeof transaction.category === 'string' && transaction.category.startsWith('c_'))
+    ? ('other' as Category)
+    : (transaction.category as Category);
   const isIncome = transaction.type === 'income';
 
   return (
@@ -45,7 +49,7 @@ export function TransactionCard({
         />
       )}
 
-      <CategoryIcon category={transaction.category} showBackground size="lg" />
+      <CategoryIcon category={iconCat} showBackground size="lg" />
 
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate text-sm sm:text-base">{transaction.description}</p>

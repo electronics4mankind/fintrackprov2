@@ -6,7 +6,7 @@ import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval, eachMont
 import { Button } from '@/components/ui/button';
 import { BarChart3 } from 'lucide-react';
 
-type TimeRange = '3m' | '6m' | '12m';
+type TimeRange = '3m' | '6m' | '9m' | '12m';
 
 export function MonthlyComparisonChart() {
   const { transactions, formatAmount } = useApp();
@@ -14,7 +14,7 @@ export function MonthlyComparisonChart() {
 
   const chartData = useMemo(() => {
     const now = new Date();
-    const monthsBack = timeRange === '3m' ? 2 : timeRange === '6m' ? 5 : 11;
+    const monthsBack = timeRange === '3m' ? 2 : timeRange === '6m' ? 5 : timeRange === '9m' ? 8 : 11;
     
     const months = eachMonthOfInterval({
       start: subMonths(now, monthsBack),
@@ -84,30 +84,17 @@ export function MonthlyComparisonChart() {
           <h3 className="font-display font-semibold">Monthly Comparison</h3>
         </div>
         <div className="flex bg-white/5 rounded-lg p-0.5">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setTimeRange('3m')}
-            className={timeRange === '3m' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
-          >
-            3M
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setTimeRange('6m')}
-            className={timeRange === '6m' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
-          >
-            6M
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setTimeRange('12m')}
-            className={timeRange === '12m' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
-          >
-            12M
-          </Button>
+          {(['3m', '6m', '9m', '12m'] as TimeRange[]).map((r) => (
+            <Button
+              key={r}
+              variant="ghost"
+              size="sm"
+              onClick={() => setTimeRange(r)}
+              className={timeRange === r ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}
+            >
+              {r.toUpperCase()}
+            </Button>
+          ))}
         </div>
       </div>
 

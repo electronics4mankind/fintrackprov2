@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,9 +12,15 @@ import { Category, CATEGORY_INFO, TransactionType, Transaction } from '@/types';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
-import { CalendarIcon, Plus, TrendingDown, TrendingUp, Save, Trash2 } from 'lucide-react';
+import { CalendarIcon, Plus, TrendingDown, TrendingUp, Save, Trash2, Tag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
+import {
+  getAllCustomCategories,
+  subscribeCustomCategories,
+  getCategoryInfo,
+} from '@/lib/categoryResolver';
 
 interface TransactionModalProps {
   open: boolean;
@@ -28,7 +34,7 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
   
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState<Category>('other');
+  const [category, setCategory] = useState<string>('other');
   const [description, setDescription] = useState('');
   const [remarks, setRemarks] = useState('');
   const [date, setDate] = useState<Date>(new Date());
@@ -37,15 +43,27 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringFrequency, setRecurringFrequency] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  const incomeGroups: { label: string; items: Category[] }[] = [
+  // Reactive custom categories (updated by AppContext / Manager page)
+  const customCats = useSyncExternalStore(
+    subscribeCustomCategories,
+    getAllCustomCategories,
+    getAllCustomCategories,
+  );
+  const customIncome = customCats.filter((c) => c.type === 'income').map((c) => `c_${c.id}`);
+  const customExpense = customCats.filter((c) => c.type === 'expense').map((c) => `c_${c.id}`);
+
+  const incomeGroups: { label: string; items: string[] }[] = [
     { label: 'Income', items: ['salary', 'consultancy', 'freelance', 'investment', 'gift', 'borrowed', 'other'] },
+    ...(customIncome.length ? [{ label: 'My Categories', items: customIncome }] : []),
   ];
-  const expenseGroups: { label: string; items: Category[] }[] = [
+  const expenseGroups: { label: string; items: string[] }[] = [
     { label: 'Needs', items: ['food', 'groceries', 'rent', 'local_travel', 'transport', 'utilities', 'health', 'health_insurance', 'health_insurance_emi', 'life_insurance', 'insurance', 'education', 'other'] },
     { label: 'Wants', items: ['entertainment', 'shopping', 'clothing', 'outing', 'books', 'gadgets_emi', 'other'] },
     { label: 'Investment', items: ['sip_emi', 'fd', 'fd_emi', 'ppf', 'ppf_emi', 'savings', 'other'] },
     { label: 'Loans / EMI', items: ['credit_card_emi', 'home_loan_emi', 'personal_loan_emi'] },
+    ...(customExpense.length ? [{ label: 'My Categories', items: customExpense }] : []),
   ];
 
   const groups = type === 'income' ? incomeGroups : expenseGroups;
@@ -98,7 +116,7 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
     const transactionData = {
       type,
       amount: parseFloat(amount),
-      category,
+      category: category as Category,
       description,
       remarks: remarks || undefined,
       date,
@@ -219,13 +237,22 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
 
           {/* Category */}
           <div className="space-y-2">
-            <Label>Category</Label>
-            <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
+            <div className="flex items-center justify-between">
+              <Label>Category</Label>
+              <button
+                type="button"
+                onClick={() => { onClose(); navigate('/categories'); }}
+                className="text-xs text-primary hover:underline flex items-center gap-1"
+              >
+                <Tag className="w-3 h-3" /> Manage
+              </button>
+            </div>
+            <Select value={category} onValueChange={(v) => setCategory(v)}>
               <SelectTrigger className="bg-white/5 border-white/10">
                 <SelectValue>
                   <div className="flex items-center gap-2">
-                    <CategoryIcon category={category} size="sm" />
-                    <span>{CATEGORY_INFO[category].label}</span>
+                    <CategoryIcon category={(category.startsWith('c_') ? 'other' : category) as Category} size="sm" />
+                    <span>{getCategoryInfo(category).label}</span>
                   </div>
                 </SelectValue>
               </SelectTrigger>
@@ -236,8 +263,8 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
                     {group.items.map((cat) => (
                       <SelectItem key={`${group.label}-${cat}`} value={cat}>
                         <div className="flex items-center gap-2">
-                          <CategoryIcon category={cat} size="sm" />
-                          <span>{CATEGORY_INFO[cat].label}</span>
+                          <CategoryIcon category={(cat.startsWith('c_') ? 'other' : cat) as Category} size="sm" />
+                          <span>{getCategoryInfo(cat).label}</span>
                         </div>
                       </SelectItem>
                     ))}

@@ -1,8 +1,17 @@
+import { useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { FileText, FileSpreadsheet, FileJson } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FileText, FileSpreadsheet, FileJson, Download } from 'lucide-react';
 import { formatPeriod, formatSafeAmount } from '@/lib/currencyFormat';
-import { CATEGORY_INFO, Transaction } from '@/types';
+import { getCategoryLabel } from '@/lib/categoryResolver';
+import { LEDGER_COLUMNS, CREDIT_LINE } from '@/lib/reportColumns';
+import { CsvDelimiter, DELIMITER_LABELS } from '@/lib/reportPrefs';
+import { buildReportCsv, buildReportJson } from '@/lib/reportCsvBuilder';
+import { Transaction } from '@/types';
 import { format } from 'date-fns';
 
 interface Props {
@@ -13,11 +22,46 @@ interface Props {
   dateRange: { from: Date; to: Date };
   summary: { income: number; expenses: number; balance: number };
   transactions: Transaction[];
+  csvDelimiter: CsvDelimiter;
+  csvBom: boolean;
+  onCsvOptionsChange: (opts: { delimiter?: CsvDelimiter; bom?: boolean }) => void;
   onExportPdf: () => void;
   onExportExcel: () => void;
   onExportCsv: () => void;
   onExportJson: () => void;
 }
+
+const InfoBlock = ({
+  user,
+  currency,
+  period,
+}: {
+  user: { name?: string | null; email?: string | null };
+  currency: { code: string };
+  period: string;
+}) => (
+  <div className="rounded-lg border border-white/10 bg-white/5 p-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-y-2 gap-x-6">
+      {[
+        ['Account Holder', user.name || 'N/A'],
+        ['Currency', `- ${currency.code}`],
+        ['Email', user.email || 'N/A'],
+        ['Period', period],
+      ].map(([label, value]) => (
+        <div key={label} className="flex items-baseline gap-2 min-w-0">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
+            {label}
+          </span>
+          <span className="text-sm font-medium text-foreground truncate">{value}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const FooterCredit = () => (
+  <p className="text-[10px] text-muted-foreground text-center pt-2">© {CREDIT_LINE.slice(2)}</p>
+);
 
 export function ReportPreviewDialog({
   open,
@@ -27,120 +71,243 @@ export function ReportPreviewDialog({
   dateRange,
   summary,
   transactions,
+  csvDelimiter,
+  csvBom,
+  onCsvOptionsChange,
   onExportPdf,
   onExportExcel,
   onExportCsv,
   onExportJson,
 }: Props) {
   const period = formatPeriod(dateRange.from, dateRange.to);
-  const sample = [...transactions]
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .slice(0, 8);
+  const [tab, setTab] = useState<'pdf' | 'excel' | 'csv' | 'json'>('pdf');
 
-  const InfoRow = ({ label, value }: { label: string; value: string }) => (
-    <div className="flex items-baseline gap-2 min-w-0">
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
-        {label}
-      </span>
-      <span className="text-sm font-medium text-foreground truncate">{value}</span>
+  const sorted = useMemo(
+    () => [...transactions].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()),
+    [transactions],
+  );
+  const sample = sorted.slice(0, 8);
+
+  const csvText = useMemo(
+    () =>
+      buildReportCsv({
+        user,
+        currency,
+        dateRange,
+        summary,
+        transactions,
+        delimiter: csvDelimiter,
+        bom: csvBom,
+      }),
+    [user, currency, dateRange, summary, transactions, csvDelimiter, csvBom],
+  );
+
+  const jsonText = useMemo(
+    () => buildReportJson({ user, currency, dateRange, summary, transactions }),
+    [user, currency, dateRange, summary, transactions],
+  );
+
+  // For visual ledger preview (PDF/Excel) — flex basis mapped from column widths
+  const totalPdfWidth = LEDGER_COLUMNS.reduce((s, c) => s + c.pdfWidth, 0);
+
+  const renderLedger = (accent: string) => (
+    <div className="rounded-lg border border-white/10 overflow-x-auto">
+      <table className="w-full text-[11px]" style={{ tableLayout: 'fixed', minWidth: 620 }}>
+        <colgroup>
+          {LEDGER_COLUMNS.map((c) => (
+            <col key={c.key} style={{ width: `${(c.pdfWidth / totalPdfWidth) * 100}%` }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr className={`${accent} text-white`}>
+            {LEDGER_COLUMNS.map((c) => (
+              <th
+                key={c.key}
+                className="px-2 py-2 font-semibold text-[10px] uppercase tracking-wide"
+                style={{ textAlign: c.align }}
+              >
+                {c.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {sample.length === 0 && (
+            <tr>
+              <td colSpan={LEDGER_COLUMNS.length} className="px-2 py-6 text-center text-muted-foreground">
+                No transactions in this period
+              </td>
+            </tr>
+          )}
+          {sample.map((t, i) => {
+            const credit = t.type === 'income' ? t.amount : 0;
+            const debit = t.type === 'expense' ? t.amount : 0;
+            const bal = sample
+              .slice(0, i + 1)
+              .reduce((s, x) => s + (x.type === 'income' ? x.amount : -x.amount), 0);
+            const cells = {
+              date: format(new Date(t.date), 'dd MMM yyyy'),
+              type: t.type === 'income' ? 'Credit' : 'Debit',
+              category: getCategoryLabel(t.category),
+              description: t.description,
+              credit: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : '—',
+              debit: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : '—',
+              balance: formatSafeAmount(bal, currency.symbol, currency.code),
+              fromTo: (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
+            };
+            return (
+              <tr key={t.id} className={i % 2 ? 'bg-white/5' : ''}>
+                {LEDGER_COLUMNS.map((c) => {
+                  const v = cells[c.key as keyof typeof cells];
+                  const tone =
+                    c.key === 'credit'
+                      ? 'text-income'
+                      : c.key === 'debit'
+                      ? 'text-expense'
+                      : c.key === 'balance'
+                      ? 'font-semibold'
+                      : '';
+                  return (
+                    <td
+                      key={c.key}
+                      className={`px-2 py-1.5 truncate ${tone}`}
+                      style={{ textAlign: c.align }}
+                    >
+                      {v}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  const SummaryCards = () => (
+    <div className="grid grid-cols-3 gap-3">
+      {[
+        { label: 'Total Income', v: summary.income, tone: 'text-income' },
+        { label: 'Total Expenses', v: summary.expenses, tone: 'text-expense' },
+        { label: 'Net Balance', v: summary.balance, tone: summary.balance >= 0 ? 'text-income' : 'text-expense' },
+      ].map((c) => (
+        <div key={c.label} className="rounded-lg border border-white/10 p-3">
+          <p className="text-[10px] uppercase text-muted-foreground">{c.label}</p>
+          <p className={`text-sm font-bold mt-1 ${c.tone}`}>
+            {formatSafeAmount(c.v, currency.symbol, currency.code)}
+          </p>
+        </div>
+      ))}
     </div>
   );
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-card border-white/10">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-card border-white/10">
         <DialogHeader>
           <DialogTitle>Report Preview</DialogTitle>
         </DialogHeader>
 
-        {/* Info block — matches PDF/Excel exactly */}
-        <div className="rounded-lg border border-white/10 bg-white/5 p-4 space-y-2">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-y-2 gap-x-6">
-            <InfoRow label="Account Holder" value={user.name || 'N/A'} />
-            <InfoRow label="Currency" value={`- ${currency.code}`} />
-            <InfoRow label="Email" value={user.email || 'N/A'} />
-            <InfoRow label="Period" value={period} />
-          </div>
-        </div>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
+          <TabsList className="grid grid-cols-4 w-full">
+            <TabsTrigger value="pdf"><FileText className="w-4 h-4 mr-1" /> PDF</TabsTrigger>
+            <TabsTrigger value="excel"><FileSpreadsheet className="w-4 h-4 mr-1" /> Excel</TabsTrigger>
+            <TabsTrigger value="csv"><FileSpreadsheet className="w-4 h-4 mr-1" /> CSV</TabsTrigger>
+            <TabsTrigger value="json"><FileJson className="w-4 h-4 mr-1" /> JSON</TabsTrigger>
+          </TabsList>
 
-        {/* Summary cards */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-lg border border-white/10 p-3">
-            <p className="text-[10px] uppercase text-muted-foreground">Total Income</p>
-            <p className="text-sm font-bold text-income mt-1">
-              {formatSafeAmount(summary.income, currency.symbol, currency.code)}
-            </p>
-          </div>
-          <div className="rounded-lg border border-white/10 p-3">
-            <p className="text-[10px] uppercase text-muted-foreground">Total Expenses</p>
-            <p className="text-sm font-bold text-expense mt-1">
-              {formatSafeAmount(summary.expenses, currency.symbol, currency.code)}
-            </p>
-          </div>
-          <div className="rounded-lg border border-white/10 p-3">
-            <p className="text-[10px] uppercase text-muted-foreground">Net Balance</p>
-            <p className={`text-sm font-bold mt-1 ${summary.balance >= 0 ? 'text-income' : 'text-expense'}`}>
-              {formatSafeAmount(summary.balance, currency.symbol, currency.code)}
-            </p>
-          </div>
-        </div>
+          {/* PDF */}
+          <TabsContent value="pdf" className="space-y-3 mt-4">
+            <div className="rounded-lg overflow-hidden border border-white/10">
+              <div className="bg-emerald-600 text-white px-4 py-3 flex items-center justify-between">
+                <div>
+                  <p className="font-bold text-lg">FinTrack</p>
+                  <p className="text-[10px] opacity-90">Personal Finance Report</p>
+                </div>
+                <p className="text-[10px] opacity-90">Comprehensive Statement</p>
+              </div>
+              <div className="bg-emerald-800 h-1" />
+              <div className="p-4 space-y-3 bg-background">
+                <InfoBlock user={user} currency={currency} period={period} />
+                <SummaryCards />
+                {renderLedger('bg-emerald-800')}
+                <FooterCredit />
+              </div>
+            </div>
+          </TabsContent>
 
-        {/* Ledger sample */}
-        <div>
-          <p className="text-xs font-semibold uppercase text-muted-foreground mb-2">
-            Ledger sample ({sample.length} of {transactions.length})
-          </p>
-          <div className="rounded-lg border border-white/10 overflow-hidden">
-            <table className="w-full text-xs">
-              <thead className="bg-white/5">
-                <tr>
-                  <th className="text-left px-2 py-2 font-semibold">Date</th>
-                  <th className="text-left px-2 py-2 font-semibold">Category</th>
-                  <th className="text-left px-2 py-2 font-semibold">From / To</th>
-                  <th className="text-right px-2 py-2 font-semibold">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sample.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="px-2 py-4 text-center text-muted-foreground">
-                      No transactions in this period
-                    </td>
-                  </tr>
-                )}
-                {sample.map((t) => (
-                  <tr key={t.id} className="border-t border-white/5">
-                    <td className="px-2 py-2 whitespace-nowrap">
-                      {format(new Date(t.date), 'dd MMM yyyy')}
-                    </td>
-                    <td className="px-2 py-2 truncate max-w-[120px]">
-                      {(CATEGORY_INFO[t.category] || CATEGORY_INFO.other).label}
-                    </td>
-                    <td className="px-2 py-2 truncate max-w-[160px]">
-                      {(t.type === 'income' ? t.creditFrom : t.debitTo) || '—'}
-                    </td>
-                    <td className={`px-2 py-2 text-right font-medium whitespace-nowrap ${t.type === 'income' ? 'text-income' : 'text-expense'}`}>
-                      {formatSafeAmount(t.amount, currency.symbol, currency.code)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+          {/* Excel */}
+          <TabsContent value="excel" className="space-y-3 mt-4">
+            <div className="rounded-lg overflow-hidden border border-white/10">
+              <div className="bg-emerald-500 text-white px-4 py-3">
+                <p className="font-bold text-lg">FinTrack — Comprehensive Financial Statement</p>
+                <p className="text-[10px] italic opacity-90">{period}</p>
+              </div>
+              <div className="p-4 space-y-3 bg-background">
+                <InfoBlock user={user} currency={currency} period={period} />
+                <SummaryCards />
+                {renderLedger('bg-emerald-900')}
+                <FooterCredit />
+              </div>
+            </div>
+          </TabsContent>
+
+          {/* CSV */}
+          <TabsContent value="csv" className="space-y-3 mt-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Delimiter</Label>
+                <Select
+                  value={csvDelimiter}
+                  onValueChange={(v) => onCsvOptionsChange({ delimiter: v as CsvDelimiter })}
+                >
+                  <SelectTrigger className="bg-white/5 border-white/10 h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card border-white/10">
+                    {(Object.keys(DELIMITER_LABELS) as CsvDelimiter[]).map((d) => (
+                      <SelectItem key={d} value={d}>{DELIMITER_LABELS[d]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end gap-2 pb-1">
+                <Switch
+                  id="bom"
+                  checked={csvBom}
+                  onCheckedChange={(v) => onCsvOptionsChange({ bom: v })}
+                />
+                <Label htmlFor="bom" className="text-xs cursor-pointer">
+                  Include UTF-8 BOM (best for Excel)
+                </Label>
+              </div>
+            </div>
+            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-auto max-h-[45vh] font-mono whitespace-pre">
+{csvText}
+            </pre>
+          </TabsContent>
+
+          {/* JSON */}
+          <TabsContent value="json" className="space-y-3 mt-4">
+            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-auto max-h-[55vh] font-mono whitespace-pre">
+{jsonText}
+            </pre>
+          </TabsContent>
+        </Tabs>
 
         <DialogFooter className="flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={onExportCsv}>
-            <FileSpreadsheet className="w-4 h-4 mr-2" /> CSV
+            <Download className="w-4 h-4 mr-2" /> Export CSV
           </Button>
           <Button variant="outline" size="sm" onClick={onExportJson}>
-            <FileJson className="w-4 h-4 mr-2" /> JSON
+            <Download className="w-4 h-4 mr-2" /> Export JSON
           </Button>
           <Button variant="outline" size="sm" onClick={onExportExcel}>
-            <FileSpreadsheet className="w-4 h-4 mr-2 text-emerald-500" /> Excel
+            <Download className="w-4 h-4 mr-2" /> Export Excel
           </Button>
           <Button size="sm" onClick={onExportPdf}>
-            <FileText className="w-4 h-4 mr-2" /> PDF
+            <Download className="w-4 h-4 mr-2" /> Export PDF
           </Button>
         </DialogFooter>
       </DialogContent>

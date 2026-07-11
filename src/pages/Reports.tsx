@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Download, 
@@ -33,31 +33,57 @@ import { buildComprehensiveReportPdf } from '@/lib/reportPdfExport';
 import { buildComprehensiveReportExcel } from '@/lib/reportExcelExport';
 import { ReportPreviewDialog } from '@/components/reports/ReportPreviewDialog';
 import { formatSafeAmount, formatPeriod } from '@/lib/currencyFormat';
+import { buildReportCsv, buildReportJson } from '@/lib/reportCsvBuilder';
+import { getCategoryLabel } from '@/lib/categoryResolver';
+import { loadReportPrefs, saveReportPrefs, type CsvDelimiter, type DatePreset, type SortField, type SortOrder } from '@/lib/reportPrefs';
 import { Eye } from 'lucide-react';
-
-type SortField = 'date' | 'amount' | 'category';
-type SortOrder = 'asc' | 'desc';
-type DatePreset = 'today' | 'week' | 'month' | 'year' | 'custom';
 
 const COLORS = ['#22c55e', '#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
 
 export default function Reports() {
   const { transactions, deleteTransactions, formatAmount, currency, user } = useApp();
+  const initial = loadReportPrefs();
   const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<TransactionType | 'all'>('all');
-  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
-  const [datePreset, setDatePreset] = useState<DatePreset>('month');
-  const [dateRange, setDateRange] = useState<DateRange>({
-    from: startOfMonth(new Date()),
-    to: endOfMonth(new Date()),
+  const [typeFilter, setTypeFilter] = useState<TransactionType | 'all'>(initial.typeFilter);
+  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>(initial.categoryFilter as any);
+  const [datePreset, setDatePreset] = useState<DatePreset>(initial.datePreset);
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
+    if (initial.datePreset === 'custom' && initial.customFrom && initial.customTo) {
+      return { from: new Date(initial.customFrom), to: new Date(initial.customTo) };
+    }
+    const now = new Date();
+    switch (initial.datePreset) {
+      case 'today': return { from: startOfDay(now), to: endOfDay(now) };
+      case 'week': return { from: subDays(now, 7), to: now };
+      case 'year': return { from: startOfYear(now), to: endOfYear(now) };
+      default: return { from: startOfMonth(now), to: endOfMonth(now) };
+    }
   });
-  const [sortField, setSortField] = useState<SortField>('date');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [sortField, setSortField] = useState<SortField>(initial.sortField);
+  const [sortOrder, setSortOrder] = useState<SortOrder>(initial.sortOrder);
+  const [csvDelimiter, setCsvDelimiter] = useState<CsvDelimiter>(initial.csvDelimiter);
+  const [csvBom, setCsvBom] = useState<boolean>(initial.csvBom);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
   const [showModal, setShowModal] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+
+  // Persist prefs on change
+  useEffect(() => {
+    saveReportPrefs({
+      datePreset,
+      customFrom: datePreset === 'custom' ? dateRange.from.toISOString() : undefined,
+      customTo: datePreset === 'custom' ? dateRange.to.toISOString() : undefined,
+      typeFilter,
+      categoryFilter: categoryFilter as string,
+      sortField,
+      sortOrder,
+      csvDelimiter,
+      csvBom,
+    });
+  }, [datePreset, dateRange, typeFilter, categoryFilter, sortField, sortOrder, csvDelimiter, csvBom]);
+
 
   // Apply date preset
   const handleDatePreset = (preset: DatePreset) => {
@@ -84,27 +110,23 @@ export default function Reports() {
   const filteredTransactions = useMemo(() => {
     let result = [...transactions];
 
-    // Search filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(t => 
         t.description.toLowerCase().includes(query) ||
         t.remarks?.toLowerCase().includes(query) ||
-        CATEGORY_INFO[t.category].label.toLowerCase().includes(query)
+        getCategoryLabel(t.category).toLowerCase().includes(query)
       );
     }
 
-    // Type filter
     if (typeFilter !== 'all') {
       result = result.filter(t => t.type === typeFilter);
     }
 
-    // Category filter
     if (categoryFilter !== 'all') {
       result = result.filter(t => t.category === categoryFilter);
     }
 
-    // Date range filter
     result = result.filter(t => 
       isWithinInterval(new Date(t.date), {
         start: startOfDay(dateRange.from),
@@ -112,10 +134,8 @@ export default function Reports() {
       })
     );
 
-    // Sorting
     result.sort((a, b) => {
       let comparison = 0;
-      
       switch (sortField) {
         case 'date':
           comparison = new Date(a.date).getTime() - new Date(b.date).getTime();
@@ -124,17 +144,15 @@ export default function Reports() {
           comparison = a.amount - b.amount;
           break;
         case 'category':
-          comparison = CATEGORY_INFO[a.category].label.localeCompare(CATEGORY_INFO[b.category].label);
+          comparison = getCategoryLabel(a.category).localeCompare(getCategoryLabel(b.category));
           break;
       }
-      
       return sortOrder === 'asc' ? comparison : -comparison;
     });
 
     return result;
   }, [transactions, searchQuery, typeFilter, categoryFilter, dateRange, sortField, sortOrder]);
 
-  // Stats
   const stats = useMemo(() => {
     const income = filteredTransactions
       .filter(t => t.type === 'income')
@@ -145,20 +163,14 @@ export default function Reports() {
     return { income, expenses, balance: income - expenses };
   }, [filteredTransactions]);
 
-  // Pie chart data
   const pieData = useMemo(() => {
     const incomeByCategory: Record<string, number> = {};
     const expenseByCategory: Record<string, number> = {};
-
     filteredTransactions.forEach(t => {
-      const label = CATEGORY_INFO[t.category].label;
-      if (t.type === 'income') {
-        incomeByCategory[label] = (incomeByCategory[label] || 0) + t.amount;
-      } else {
-        expenseByCategory[label] = (expenseByCategory[label] || 0) + t.amount;
-      }
+      const label = getCategoryLabel(t.category);
+      if (t.type === 'income') incomeByCategory[label] = (incomeByCategory[label] || 0) + t.amount;
+      else expenseByCategory[label] = (expenseByCategory[label] || 0) + t.amount;
     });
-
     return {
       income: Object.entries(incomeByCategory).map(([name, value]) => ({ name, value })),
       expense: Object.entries(expenseByCategory).map(([name, value]) => ({ name, value })),
@@ -184,140 +196,40 @@ export default function Reports() {
     });
   };
 
-  // Export functions with running balance and user info header
+  // Export functions — all delegate to shared builders for consistency
   const exportToCSV = () => {
-    const sortedTransactions = [...filteredTransactions].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
-
-    const fmt = (n: number) => formatSafeAmount(n, currency.symbol, currency.code);
-
-    // User info header — label/value on the same row, matches PDF layout
-    const userInfoLines = [
-      `Account Holder,${user?.name || 'N/A'}`,
-      `Email,${user?.email || 'N/A'}`,
-      `Period,${formatPeriod(dateRange.from, dateRange.to)}`,
-      `Currency,- ${currency.code}`,
-      `Generated,${format(new Date(), 'dd MMM yyyy, HH:mm')}`,
-      '',
-    ];
-
-    const headers = ['Date', 'Type', 'Category', 'Description', 'Recurring', 'Credit', 'Debit', 'Balance', 'From / To', 'Remarks'];
-
-    let runningBalance = 0;
-    const rows = sortedTransactions.map((t) => {
-      const credit = t.type === 'income' ? t.amount : 0;
-      const debit = t.type === 'expense' ? t.amount : 0;
-      runningBalance += credit - debit;
-
-      return [
-        format(new Date(t.date), 'yyyy-MM-dd HH:mm'),
-        t.type === 'income' ? 'Credit' : 'Debit',
-        CATEGORY_INFO[t.category].label,
-        t.description,
-        t.isRecurring ? 'Template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'Generated' : ''),
-        credit > 0 ? fmt(credit) : '',
-        debit > 0 ? fmt(debit) : '',
-        fmt(runningBalance),
-        (t.type === 'income' ? t.creditFrom : t.debitTo) || '',
-        t.remarks || '',
-      ];
+    const csv = buildReportCsv({
+      user: { name: user?.name, email: user?.email },
+      currency: { code: currency.code, symbol: currency.symbol },
+      dateRange,
+      summary: stats,
+      transactions: filteredTransactions,
+      delimiter: csvDelimiter,
+      bom: csvBom,
     });
-
-    const summaryLines = [
-      '',
-      `Total Income,${fmt(stats.income)}`,
-      `Total Expenses,${fmt(stats.expenses)}`,
-      `Net Balance,${fmt(stats.balance)}`,
-    ];
-
-    // UTF-8 BOM prevents Excel from interpreting bytes as Latin-1 (the "â‚¹" artifact).
-    const BOM = '\uFEFF';
-    const csv = BOM + [
-      ...userInfoLines,
-      headers.map((h) => `"${h}"`).join(','),
-      ...rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')),
-      ...summaryLines,
-    ].join('\n');
-
     downloadFile(csv, `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`, 'text/csv;charset=utf-8');
   };
 
   const exportToJSON = () => {
-    const sortedTransactions = [...filteredTransactions].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
-    
-    let runningBalance = 0;
-    const transactionData = sortedTransactions.map(t => {
-      const credit = t.type === 'income' ? t.amount : 0;
-      const debit = t.type === 'expense' ? t.amount : 0;
-      runningBalance += credit - debit;
-
-      return {
-        ...t,
-        credit,
-        debit,
-        balance: runningBalance,
-        amountFormatted: formatSafeAmount(t.amount, currency.symbol, currency.code),
-        creditFormatted: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : null,
-        debitFormatted: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : null,
-        balanceFormatted: formatSafeAmount(runningBalance, currency.symbol, currency.code),
-        recurringSource: t.isRecurring ? 'template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'generated-instance' : null),
-      };
+    const json = buildReportJson({
+      user: { name: user?.name, email: user?.email },
+      currency: { code: currency.code, symbol: currency.symbol },
+      dateRange,
+      summary: stats,
+      transactions: filteredTransactions,
     });
-
-    const exportData = {
-      report: {
-        generatedAt: new Date().toISOString(),
-        accountHolder: user?.name || null,
-        email: user?.email || null,
-        currency: {
-          code: currency.code,
-          symbol: currency.symbol,
-          label: `- ${currency.code}`,
-        },
-        period: {
-          from: dateRange.from.toISOString(),
-          to: dateRange.to.toISOString(),
-          label: formatPeriod(dateRange.from, dateRange.to),
-        },
-        summary: {
-          totalIncome: stats.income,
-          totalExpenses: stats.expenses,
-          netBalance: stats.balance,
-          totalIncomeFormatted: formatSafeAmount(stats.income, currency.symbol, currency.code),
-          totalExpensesFormatted: formatSafeAmount(stats.expenses, currency.symbol, currency.code),
-          netBalanceFormatted: formatSafeAmount(stats.balance, currency.symbol, currency.code),
-        },
-      },
-      transactions: transactionData,
-    };
-    
-    const json = JSON.stringify(exportData, null, 2);
     downloadFile(json, `transactions_${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
   };
 
   const exportToPDF = () => {
     const blob = buildComprehensiveReportPdf({
-      user: {
-        name: user?.name,
-        email: user?.email,
-      },
-      currency: {
-        code: currency.code,
-        symbol: currency.symbol,
-      },
+      user: { name: user?.name, email: user?.email },
+      currency: { code: currency.code, symbol: currency.symbol },
       dateRange,
-      summary: {
-        income: stats.income,
-        expenses: stats.expenses,
-        balance: stats.balance,
-      },
+      summary: { income: stats.income, expenses: stats.expenses, balance: stats.balance },
       transactions: filteredTransactions,
       formatAmount,
     });
-
     downloadBlob(blob, `transactions_comprehensive_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
   };
 
@@ -335,6 +247,7 @@ export default function Reports() {
       toast({ title: 'Excel export failed', description: 'Please try again.', variant: 'destructive' });
     }
   };
+
 
   const downloadFile = (content: string, filename: string, type: string) => {
     const blob = new Blob([content], { type });
@@ -708,6 +621,12 @@ export default function Reports() {
         dateRange={dateRange}
         summary={stats}
         transactions={filteredTransactions}
+        csvDelimiter={csvDelimiter}
+        csvBom={csvBom}
+        onCsvOptionsChange={(o) => {
+          if (o.delimiter !== undefined) setCsvDelimiter(o.delimiter);
+          if (o.bom !== undefined) setCsvBom(o.bom);
+        }}
         onExportPdf={() => { setShowPreview(false); exportToPDF(); }}
         onExportExcel={() => { setShowPreview(false); exportToExcel(); }}
         onExportCsv={() => { setShowPreview(false); exportToCSV(); }}
