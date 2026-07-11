@@ -196,140 +196,40 @@ export default function Reports() {
     });
   };
 
-  // Export functions with running balance and user info header
+  // Export functions — all delegate to shared builders for consistency
   const exportToCSV = () => {
-    const sortedTransactions = [...filteredTransactions].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
-
-    const fmt = (n: number) => formatSafeAmount(n, currency.symbol, currency.code);
-
-    // User info header — label/value on the same row, matches PDF layout
-    const userInfoLines = [
-      `Account Holder,${user?.name || 'N/A'}`,
-      `Email,${user?.email || 'N/A'}`,
-      `Period,${formatPeriod(dateRange.from, dateRange.to)}`,
-      `Currency,- ${currency.code}`,
-      `Generated,${format(new Date(), 'dd MMM yyyy, HH:mm')}`,
-      '',
-    ];
-
-    const headers = ['Date', 'Type', 'Category', 'Description', 'Recurring', 'Credit', 'Debit', 'Balance', 'From / To', 'Remarks'];
-
-    let runningBalance = 0;
-    const rows = sortedTransactions.map((t) => {
-      const credit = t.type === 'income' ? t.amount : 0;
-      const debit = t.type === 'expense' ? t.amount : 0;
-      runningBalance += credit - debit;
-
-      return [
-        format(new Date(t.date), 'yyyy-MM-dd HH:mm'),
-        t.type === 'income' ? 'Credit' : 'Debit',
-        CATEGORY_INFO[t.category].label,
-        t.description,
-        t.isRecurring ? 'Template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'Generated' : ''),
-        credit > 0 ? fmt(credit) : '',
-        debit > 0 ? fmt(debit) : '',
-        fmt(runningBalance),
-        (t.type === 'income' ? t.creditFrom : t.debitTo) || '',
-        t.remarks || '',
-      ];
+    const csv = buildReportCsv({
+      user: { name: user?.name, email: user?.email },
+      currency: { code: currency.code, symbol: currency.symbol },
+      dateRange,
+      summary: stats,
+      transactions: filteredTransactions,
+      delimiter: csvDelimiter,
+      bom: csvBom,
     });
-
-    const summaryLines = [
-      '',
-      `Total Income,${fmt(stats.income)}`,
-      `Total Expenses,${fmt(stats.expenses)}`,
-      `Net Balance,${fmt(stats.balance)}`,
-    ];
-
-    // UTF-8 BOM prevents Excel from interpreting bytes as Latin-1 (the "â‚¹" artifact).
-    const BOM = '\uFEFF';
-    const csv = BOM + [
-      ...userInfoLines,
-      headers.map((h) => `"${h}"`).join(','),
-      ...rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')),
-      ...summaryLines,
-    ].join('\n');
-
     downloadFile(csv, `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`, 'text/csv;charset=utf-8');
   };
 
   const exportToJSON = () => {
-    const sortedTransactions = [...filteredTransactions].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
-    
-    let runningBalance = 0;
-    const transactionData = sortedTransactions.map(t => {
-      const credit = t.type === 'income' ? t.amount : 0;
-      const debit = t.type === 'expense' ? t.amount : 0;
-      runningBalance += credit - debit;
-
-      return {
-        ...t,
-        credit,
-        debit,
-        balance: runningBalance,
-        amountFormatted: formatSafeAmount(t.amount, currency.symbol, currency.code),
-        creditFormatted: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : null,
-        debitFormatted: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : null,
-        balanceFormatted: formatSafeAmount(runningBalance, currency.symbol, currency.code),
-        recurringSource: t.isRecurring ? 'template' : (t.remarks?.startsWith('Auto-generated from recurring:') ? 'generated-instance' : null),
-      };
+    const json = buildReportJson({
+      user: { name: user?.name, email: user?.email },
+      currency: { code: currency.code, symbol: currency.symbol },
+      dateRange,
+      summary: stats,
+      transactions: filteredTransactions,
     });
-
-    const exportData = {
-      report: {
-        generatedAt: new Date().toISOString(),
-        accountHolder: user?.name || null,
-        email: user?.email || null,
-        currency: {
-          code: currency.code,
-          symbol: currency.symbol,
-          label: `- ${currency.code}`,
-        },
-        period: {
-          from: dateRange.from.toISOString(),
-          to: dateRange.to.toISOString(),
-          label: formatPeriod(dateRange.from, dateRange.to),
-        },
-        summary: {
-          totalIncome: stats.income,
-          totalExpenses: stats.expenses,
-          netBalance: stats.balance,
-          totalIncomeFormatted: formatSafeAmount(stats.income, currency.symbol, currency.code),
-          totalExpensesFormatted: formatSafeAmount(stats.expenses, currency.symbol, currency.code),
-          netBalanceFormatted: formatSafeAmount(stats.balance, currency.symbol, currency.code),
-        },
-      },
-      transactions: transactionData,
-    };
-    
-    const json = JSON.stringify(exportData, null, 2);
     downloadFile(json, `transactions_${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
   };
 
   const exportToPDF = () => {
     const blob = buildComprehensiveReportPdf({
-      user: {
-        name: user?.name,
-        email: user?.email,
-      },
-      currency: {
-        code: currency.code,
-        symbol: currency.symbol,
-      },
+      user: { name: user?.name, email: user?.email },
+      currency: { code: currency.code, symbol: currency.symbol },
       dateRange,
-      summary: {
-        income: stats.income,
-        expenses: stats.expenses,
-        balance: stats.balance,
-      },
+      summary: { income: stats.income, expenses: stats.expenses, balance: stats.balance },
       transactions: filteredTransactions,
       formatAmount,
     });
-
     downloadBlob(blob, `transactions_comprehensive_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
   };
 
@@ -347,6 +247,7 @@ export default function Reports() {
       toast({ title: 'Excel export failed', description: 'Please try again.', variant: 'destructive' });
     }
   };
+
 
   const downloadFile = (content: string, filename: string, type: string) => {
     const blob = new Blob([content], { type });
