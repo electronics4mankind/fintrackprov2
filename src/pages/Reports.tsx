@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Download, 
@@ -33,31 +33,57 @@ import { buildComprehensiveReportPdf } from '@/lib/reportPdfExport';
 import { buildComprehensiveReportExcel } from '@/lib/reportExcelExport';
 import { ReportPreviewDialog } from '@/components/reports/ReportPreviewDialog';
 import { formatSafeAmount, formatPeriod } from '@/lib/currencyFormat';
+import { buildReportCsv, buildReportJson } from '@/lib/reportCsvBuilder';
+import { getCategoryLabel } from '@/lib/categoryResolver';
+import { loadReportPrefs, saveReportPrefs, type CsvDelimiter, type DatePreset, type SortField, type SortOrder } from '@/lib/reportPrefs';
 import { Eye } from 'lucide-react';
-
-type SortField = 'date' | 'amount' | 'category';
-type SortOrder = 'asc' | 'desc';
-type DatePreset = 'today' | 'week' | 'month' | 'year' | 'custom';
 
 const COLORS = ['#22c55e', '#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
 
 export default function Reports() {
   const { transactions, deleteTransactions, formatAmount, currency, user } = useApp();
+  const initial = loadReportPrefs();
   const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<TransactionType | 'all'>('all');
-  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>('all');
-  const [datePreset, setDatePreset] = useState<DatePreset>('month');
-  const [dateRange, setDateRange] = useState<DateRange>({
-    from: startOfMonth(new Date()),
-    to: endOfMonth(new Date()),
+  const [typeFilter, setTypeFilter] = useState<TransactionType | 'all'>(initial.typeFilter);
+  const [categoryFilter, setCategoryFilter] = useState<Category | 'all'>(initial.categoryFilter as any);
+  const [datePreset, setDatePreset] = useState<DatePreset>(initial.datePreset);
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
+    if (initial.datePreset === 'custom' && initial.customFrom && initial.customTo) {
+      return { from: new Date(initial.customFrom), to: new Date(initial.customTo) };
+    }
+    const now = new Date();
+    switch (initial.datePreset) {
+      case 'today': return { from: startOfDay(now), to: endOfDay(now) };
+      case 'week': return { from: subDays(now, 7), to: now };
+      case 'year': return { from: startOfYear(now), to: endOfYear(now) };
+      default: return { from: startOfMonth(now), to: endOfMonth(now) };
+    }
   });
-  const [sortField, setSortField] = useState<SortField>('date');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [sortField, setSortField] = useState<SortField>(initial.sortField);
+  const [sortOrder, setSortOrder] = useState<SortOrder>(initial.sortOrder);
+  const [csvDelimiter, setCsvDelimiter] = useState<CsvDelimiter>(initial.csvDelimiter);
+  const [csvBom, setCsvBom] = useState<boolean>(initial.csvBom);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
   const [showModal, setShowModal] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+
+  // Persist prefs on change
+  useEffect(() => {
+    saveReportPrefs({
+      datePreset,
+      customFrom: datePreset === 'custom' ? dateRange.from.toISOString() : undefined,
+      customTo: datePreset === 'custom' ? dateRange.to.toISOString() : undefined,
+      typeFilter,
+      categoryFilter: categoryFilter as string,
+      sortField,
+      sortOrder,
+      csvDelimiter,
+      csvBom,
+    });
+  }, [datePreset, dateRange, typeFilter, categoryFilter, sortField, sortOrder, csvDelimiter, csvBom]);
+
 
   // Apply date preset
   const handleDatePreset = (preset: DatePreset) => {
