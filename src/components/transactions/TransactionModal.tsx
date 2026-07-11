@@ -116,7 +116,7 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
     const transactionData = {
       type,
       amount: parseFloat(amount),
-      category,
+      category: category as Category,
       description,
       remarks: remarks || undefined,
       date,
@@ -237,13 +237,22 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
 
           {/* Category */}
           <div className="space-y-2">
-            <Label>Category</Label>
-            <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
+            <div className="flex items-center justify-between">
+              <Label>Category</Label>
+              <button
+                type="button"
+                onClick={() => { onClose(); navigate('/categories'); }}
+                className="text-xs text-primary hover:underline flex items-center gap-1"
+              >
+                <Tag className="w-3 h-3" /> Manage
+              </button>
+            </div>
+            <Select value={category} onValueChange={(v) => setCategory(v)}>
               <SelectTrigger className="bg-white/5 border-white/10">
                 <SelectValue>
                   <div className="flex items-center gap-2">
-                    <CategoryIcon category={category} size="sm" />
-                    <span>{CATEGORY_INFO[category].label}</span>
+                    <CategoryIcon category={(category.startsWith('c_') ? 'other' : category) as Category} size="sm" />
+                    <span>{getCategoryInfo(category).label}</span>
                   </div>
                 </SelectValue>
               </SelectTrigger>
@@ -254,8 +263,8 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
                     {group.items.map((cat) => (
                       <SelectItem key={`${group.label}-${cat}`} value={cat}>
                         <div className="flex items-center gap-2">
-                          <CategoryIcon category={cat} size="sm" />
-                          <span>{CATEGORY_INFO[cat].label}</span>
+                          <CategoryIcon category={(cat.startsWith('c_') ? 'other' : cat) as Category} size="sm" />
+                          <span>{getCategoryInfo(cat).label}</span>
                         </div>
                       </SelectItem>
                     ))}
