@@ -3,6 +3,7 @@ import { Transaction, Budget, User, Currency, CURRENCIES, AIInsight } from '@/ty
 import { supabase } from '@/integrations/supabase/client';
 import { Session } from '@supabase/supabase-js';
 import { handleSessionExpired } from '@/lib/authStorage';
+import { setCustomCategories as setResolverCustom } from '@/lib/categoryResolver';
 
 interface AppContextType {
   user: User | null;
@@ -108,11 +109,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (session?.user) {
       refreshTransactions();
       loadBudgets();
+      loadCustomCategories();
     } else {
       setTransactions([]);
       setBudgets([]);
+      setResolverCustom([]);
     }
   }, [session]);
+
+  const loadCustomCategories = async () => {
+    if (!session?.user) return;
+    const { data } = await supabase
+      .from('custom_categories')
+      .select('id, type, label, icon')
+      .eq('user_id', session.user.id);
+    if (data) {
+      setResolverCustom(
+        data.map((r) => ({
+          id: r.id,
+          type: r.type as 'income' | 'expense',
+          label: r.label,
+          icon: r.icon,
+        })),
+      );
+    }
+  };
 
   const loadUserProfile = async (userId: string) => {
     const { data } = await supabase
