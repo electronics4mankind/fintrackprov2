@@ -47,7 +47,7 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
 
   // Reactive custom categories (updated by AppContext / Manager page)
   const customCats = useSyncExternalStore(
-    (fn) => { const u = subscribeCustomCategories(fn); return () => { u; }; },
+    (fn) => subscribeCustomCategories(fn) as unknown as () => void,
     () => getAllCustomCategories(),
     () => getAllCustomCategories(),
   );
