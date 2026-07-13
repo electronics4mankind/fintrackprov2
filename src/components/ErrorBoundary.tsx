@@ -1,4 +1,5 @@
 import { Component, ReactNode } from 'react';
+import { emitBeforeReload } from '@/lib/reloadState';
 
 interface State {
   hasError: boolean;
@@ -18,10 +19,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   }
 
   handleReload = () => {
-    try {
-      // Clear any transient caches so the reload picks up a fresh bundle
-      sessionStorage.removeItem('app:build-version');
-    } catch {}
+    // Give form/draft holders a chance to persist state, and save
+    // current route so we come back to the same page.
+    try { emitBeforeReload(); } catch {}
+    try { sessionStorage.removeItem('app:build-version'); } catch {}
+    // window.location.reload() preserves pathname + search + hash.
     window.location.reload();
   };
 
@@ -34,6 +36,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
         <div className="max-w-md w-full glass-card p-6 text-center space-y-4">
           <h1 className="text-2xl font-display font-bold">Something went wrong</h1>
           <p className="text-sm text-muted-foreground break-words">{msg}</p>
+          <p className="text-xs text-muted-foreground">
+            Your current page and any unsaved form drafts will be restored after reload.
+          </p>
           <button
             onClick={this.handleReload}
             className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition"

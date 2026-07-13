@@ -21,6 +21,7 @@ import { DataExport } from '@/components/settings/DataExport';
 import { SessionManagement } from '@/components/settings/SessionManagement';
 import { RunlightToggle } from '@/components/settings/RunlightToggle';
 import { ReducedMotionToggle } from '@/components/settings/ReducedMotionToggle';
+import { DebugToggles } from '@/components/settings/DebugToggles';
 
 export default function Settings() {
   const { user, session, currency, setCurrency, logout, refreshTransactions } = useApp();
@@ -229,6 +230,9 @@ export default function Settings() {
             <RunlightToggle />
             <div className="border-t border-border pt-4">
               <ReducedMotionToggle />
+            </div>
+            <div className="border-t border-border pt-4">
+              <DebugToggles />
             </div>
           </div>
         </motion.div>

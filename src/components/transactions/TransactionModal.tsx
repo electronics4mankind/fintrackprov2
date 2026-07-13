@@ -21,6 +21,9 @@ import {
   subscribeCustomCategories,
   getCategoryInfo,
 } from '@/lib/categoryResolver';
+import { onBeforeReload } from '@/lib/reloadState';
+
+const DRAFT_KEY = 'app:txn-modal-draft';
 
 interface TransactionModalProps {
   open: boolean;
@@ -81,7 +84,7 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
 
   const groups = type === 'income' ? incomeGroups : expenseGroups;
 
-  // Populate form when editing
+  // Populate form when editing, or restore an unsaved draft after reload
   useEffect(() => {
     if (transaction) {
       setType(transaction.type);
@@ -94,10 +97,49 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
       setDebitTo(transaction.debitTo || '');
       setIsRecurring(transaction.isRecurring || false);
       setRecurringFrequency(transaction.recurringFrequency || 'monthly');
+    } else if (open) {
+      try {
+        const raw = sessionStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          setType(d.type ?? 'expense');
+          setAmount(d.amount ?? '');
+          setCategory(d.category ?? 'other');
+          setDescription(d.description ?? '');
+          setRemarks(d.remarks ?? '');
+          setDate(d.date ? new Date(d.date) : new Date());
+          setCreditFrom(d.creditFrom ?? '');
+          setDebitTo(d.debitTo ?? '');
+          setIsRecurring(!!d.isRecurring);
+          setRecurringFrequency(d.recurringFrequency ?? 'monthly');
+          sessionStorage.removeItem(DRAFT_KEY);
+        } else {
+          resetForm();
+        }
+      } catch {
+        resetForm();
+      }
     } else {
       resetForm();
     }
   }, [transaction, open]);
+
+  // Persist a draft snapshot before reloads (ErrorBoundary or build update)
+  useEffect(() => {
+    if (!open || isEditing) return;
+    return onBeforeReload(() => {
+      try {
+        sessionStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({
+            type, amount, category, description, remarks,
+            date: date.toISOString(), creditFrom, debitTo,
+            isRecurring, recurringFrequency,
+          }),
+        );
+      } catch {}
+    });
+  }, [open, isEditing, type, amount, category, description, remarks, date, creditFrom, debitTo, isRecurring, recurringFrequency]);
 
   const resetForm = () => {
     setType('expense');

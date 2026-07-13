@@ -32,6 +32,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import CategoriesManager from "./pages/CategoriesManager";
+import { BuildUpdateBanner } from "@/components/BuildUpdateBanner";
 
 const queryClient = new QueryClient();
 
@@ -43,6 +44,7 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
+          <BuildUpdateBanner />
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Splash />} />
