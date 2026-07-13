@@ -51,6 +51,19 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
     getAllCustomCategories,
     getAllCustomCategories,
   );
+  // Debug: verify the snapshot ref is stable across renders.
+  // Enable with `localStorage.setItem('debug_categories','1')` and reload.
+  if (typeof window !== 'undefined') {
+    try {
+      if (localStorage.getItem('debug_categories') === '1') {
+        // eslint-disable-next-line no-console
+        console.log('[TransactionModal] render — customCats snapshot', {
+          ref: customCats,
+          length: customCats.length,
+        });
+      }
+    } catch {}
+  }
   const customIncome = customCats.filter((c) => c.type === 'income').map((c) => `c_${c.id}`);
   const customExpense = customCats.filter((c) => c.type === 'expense').map((c) => `c_${c.id}`);
 
