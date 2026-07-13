@@ -11,10 +11,12 @@ export interface CustomCategory {
 }
 
 let CUSTOM_MAP: Record<string, CustomCategory> = {};
+let CUSTOM_LIST: CustomCategory[] = [];
 const listeners = new Set<() => void>();
 
 export const setCustomCategories = (list: CustomCategory[]) => {
   CUSTOM_MAP = Object.fromEntries(list.map((c) => [`c_${c.id}`, c]));
+  CUSTOM_LIST = list;
   listeners.forEach((l) => l());
 };
 
@@ -23,8 +25,9 @@ export const subscribeCustomCategories = (fn: () => void): (() => void) => {
   return () => { listeners.delete(fn); };
 };
 
-export const getAllCustomCategories = (): CustomCategory[] =>
-  Object.values(CUSTOM_MAP);
+// Return a stable reference; only changes when setCustomCategories is called.
+// Required for useSyncExternalStore to avoid infinite render loops.
+export const getAllCustomCategories = (): CustomCategory[] => CUSTOM_LIST;
 
 export interface ResolvedCategoryInfo {
   label: string;
