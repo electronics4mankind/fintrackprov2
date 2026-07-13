@@ -1,16 +1,26 @@
-// Poll index.html for the current bundle hash and reload when a new
-// deployment is detected. Prevents users from running a stale index-*.js
-// after we ship a fix.
+// Poll index.html for the current bundle hash and notify subscribers
+// when a new deployment is detected. UI decides how to prompt the user
+// (see BuildUpdateBanner) rather than silently reloading.
 const STORAGE_KEY = 'app:build-version';
 const POLL_MS = 60_000;
 
 const extractBundleHash = (html: string): string | null => {
-  // Vite emits <script type="module" crossorigin src="/assets/index-XXXX.js">
   const m = html.match(/\/assets\/index-([A-Za-z0-9_-]+)\.js/);
   return m ? m[1] : null;
 };
 
 let started = false;
+let currentHash: string | null = null;
+let pendingHash: string | null = null;
+const listeners = new Set<(newHash: string) => void>();
+
+export const subscribeBuildUpdate = (fn: (newHash: string) => void): (() => void) => {
+  listeners.add(fn);
+  if (pendingHash) fn(pendingHash);
+  return () => { listeners.delete(fn); };
+};
+
+export const getPendingBuildHash = () => pendingHash;
 
 export const startBuildVersionCheck = () => {
   if (started || import.meta.env.DEV) return;
@@ -24,24 +34,28 @@ export const startBuildVersionCheck = () => {
       const hash = extractBundleHash(html);
       if (!hash) return;
 
-      const known = sessionStorage.getItem(STORAGE_KEY);
-      if (!known) {
-        sessionStorage.setItem(STORAGE_KEY, hash);
-        return;
+      if (!currentHash) {
+        currentHash = sessionStorage.getItem(STORAGE_KEY) || hash;
+        sessionStorage.setItem(STORAGE_KEY, currentHash);
       }
-      if (known !== hash) {
+      if (hash !== currentHash && hash !== pendingHash) {
+        pendingHash = hash;
         // eslint-disable-next-line no-console
-        console.info('[buildVersionCheck] New build detected — reloading', { known, hash });
-        sessionStorage.setItem(STORAGE_KEY, hash);
-        window.location.reload();
+        console.info('[buildVersionCheck] New build available', { currentHash, hash });
+        listeners.forEach((l) => l(hash));
       }
     } catch {
-      /* offline or fetch error — ignore */
+      /* ignore */
     }
   };
 
-  // Seed + poll + check on tab focus
   check();
   setInterval(check, POLL_MS);
   window.addEventListener('focus', check);
+};
+
+// Called by the banner "Reload now" button. Marks new hash as current
+// so we don't re-prompt after the reload finishes.
+export const acceptBuildUpdate = () => {
+  if (pendingHash) sessionStorage.setItem(STORAGE_KEY, pendingHash);
 };
