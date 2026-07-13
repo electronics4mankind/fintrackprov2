@@ -14,9 +14,20 @@ let CUSTOM_MAP: Record<string, CustomCategory> = {};
 let CUSTOM_LIST: CustomCategory[] = [];
 const listeners = new Set<() => void>();
 
+const debugOn = (): boolean => {
+  try { return localStorage.getItem('debug_categories') === '1'; } catch { return false; }
+};
+
 export const setCustomCategories = (list: CustomCategory[]) => {
   CUSTOM_MAP = Object.fromEntries(list.map((c) => [`c_${c.id}`, c]));
   CUSTOM_LIST = list;
+  if (debugOn()) {
+    // eslint-disable-next-line no-console
+    console.log('[categoryResolver] setCustomCategories → new snapshot', {
+      length: list.length,
+      ref: CUSTOM_LIST,
+    });
+  }
   listeners.forEach((l) => l());
 };
 
@@ -27,7 +38,19 @@ export const subscribeCustomCategories = (fn: () => void): (() => void) => {
 
 // Return a stable reference; only changes when setCustomCategories is called.
 // Required for useSyncExternalStore to avoid infinite render loops.
-export const getAllCustomCategories = (): CustomCategory[] => CUSTOM_LIST;
+let getCallCount = 0;
+export const getAllCustomCategories = (): CustomCategory[] => {
+  if (debugOn()) {
+    getCallCount += 1;
+    // eslint-disable-next-line no-console
+    console.log('[categoryResolver] getAllCustomCategories()', {
+      call: getCallCount,
+      length: CUSTOM_LIST.length,
+      ref: CUSTOM_LIST,
+    });
+  }
+  return CUSTOM_LIST;
+};
 
 export interface ResolvedCategoryInfo {
   label: string;

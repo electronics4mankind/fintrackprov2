@@ -4,6 +4,8 @@ import "./index.css";
 import { purgePersistedAuth } from "./lib/authStorage";
 import { applyRunlights } from "./lib/runlights";
 import { applyReducedMotion, watchSystemReducedMotion } from "./lib/reducedMotion";
+import { startBuildVersionCheck } from "./lib/buildVersionCheck";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
 // Apply rainbow running-light preference as early as possible so it takes
 // effect before the first paint. Reduced motion may then override it.
@@ -28,4 +30,10 @@ watchSystemReducedMotion();
   }
 })();
 
-createRoot(document.getElementById("root")!).render(<App />);
+startBuildVersionCheck();
+
+createRoot(document.getElementById("root")!).render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>
+);
