@@ -200,22 +200,18 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     const responseData = await emailResponse.json();
-    console.log("Recurring reminder email sent successfully:", responseData);
+    if (!emailResponse.ok) {
+      console.error("Recurring reminder email failed:", responseData);
+      return jsonResponse({ error: "Failed to send email" }, 400);
+    }
+    console.log("Recurring reminder email sent successfully");
 
-    return new Response(JSON.stringify({ success: true, data: responseData }), {
-      status: emailResponse.ok ? 200 : 400,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
-  } catch (error: any) {
+    return jsonResponse({ success: true });
+  } catch (error) {
     console.error("Error in send-recurring-reminder function:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
+    return jsonResponse({ error: "Internal server error" }, 500);
   }
+
 };
 
 serve(handler);
