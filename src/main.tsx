@@ -33,7 +33,10 @@ watchSystemReducedMotion();
 startBuildVersionCheck();
 
 createRoot(document.getElementById("root")!).render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>
+  <HelmetProvider>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  </HelmetProvider>
 );
+
