@@ -5,6 +5,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
+import { Seo } from '@/components/Seo';
+
 
 const faqs = [
   {
