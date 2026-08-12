@@ -4,12 +4,14 @@ import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
+import { Seo } from '@/components/Seo';
 
 export default function Terms() {
   const navigate = useNavigate();
 
   return (
     <AppLayout>
+      <Seo title="Terms & Conditions — FinTrack" description="The terms that govern your use of FinTrack, including account responsibilities, licensing and limitation of liability." path="/terms" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
