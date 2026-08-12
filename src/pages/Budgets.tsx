@@ -8,6 +8,7 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { Seo } from '@/components/Seo';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
 import { useApp } from '@/contexts/AppContext';
 import { Category, CATEGORY_INFO, Budget } from '@/types';
@@ -102,6 +103,7 @@ export default function Budgets() {
 
   return (
     <AppLayout>
+      <Seo title="Monthly Budgets — FinTrack" description="Set monthly spending limits per category and track how much of each budget you have used this month." path="/budgets" noindex />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">

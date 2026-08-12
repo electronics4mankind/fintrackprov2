@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Sparkles, TrendingUp, TrendingDown, AlertTriangle, Lightbulb, BarChart2, ArrowLeft } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { Seo } from '@/components/Seo';
 import { useApp } from '@/contexts/AppContext';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
@@ -43,6 +44,7 @@ export default function Insights() {
 
   return (
     <AppLayout>
+      <Seo title="AI Spending Insights — FinTrack" description="AI-powered analysis of your spending patterns with anomaly detection and personalised tips to save more each month." path="/insights" noindex />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">

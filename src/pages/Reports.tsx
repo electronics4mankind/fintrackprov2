@@ -22,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { Seo } from '@/components/Seo';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { TransactionModal } from '@/components/transactions/TransactionModal';
 import { useApp } from '@/contexts/AppContext';
@@ -284,6 +285,7 @@ export default function Reports() {
 
   return (
     <AppLayout>
+      <Seo title="Financial Reports & Exports — FinTrack" description="Generate professional financial reports and export your transactions as PDF, Excel, CSV or JSON for any date range." path="/reports" noindex />
       <div className="px-4 pt-6 pb-4 space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
