@@ -238,6 +238,7 @@ export default function SavingsGoals() {
             <Button
               variant="ghost"
               size="icon"
+              aria-label="Back to More"
               onClick={() => goBackToMore(navigate)}
               className="shrink-0"
             >
@@ -416,6 +417,7 @@ export default function SavingsGoals() {
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7"
+                              aria-label="Edit goal"
                               onClick={() => handleOpenModal(goal)}
                             >
                               <Edit className="w-3.5 h-3.5" />
@@ -424,6 +426,7 @@ export default function SavingsGoals() {
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 text-destructive"
+                              aria-label="Delete goal"
                               onClick={() => handleDelete(goal.id)}
                             >
                               <Trash2 className="w-3.5 h-3.5" />

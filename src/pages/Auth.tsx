@@ -217,7 +217,7 @@ export default function Auth() {
         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/30">
           <Wallet className="w-8 h-8 text-emerald-950" strokeWidth={2.4} />
         </div>
-        <h1 className="text-3xl font-display font-bold text-emerald-400">FinTrack</h1>
+        <h1 className="text-3xl font-display font-bold text-emerald-400">FinTrack<span className="sr-only"> — Sign in to your finance tracker</span></h1>
       </motion.div>
 
       {/* Card */}

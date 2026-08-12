@@ -4,12 +4,14 @@ import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
+import { Seo } from '@/components/Seo';
 
 export default function Privacy() {
   const navigate = useNavigate();
 
   return (
     <AppLayout>
+      <Seo title="Privacy Policy — FinTrack" description="How FinTrack collects, stores and protects your personal financial data, and the choices you have over it." path="/privacy" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">

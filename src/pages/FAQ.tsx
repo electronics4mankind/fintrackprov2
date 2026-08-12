@@ -5,6 +5,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
+import { Seo } from '@/components/Seo';
+
 
 const faqs = [
   {
@@ -46,7 +48,22 @@ export default function FAQ() {
 
   return (
     <AppLayout>
+      <Seo
+        title="FinTrack FAQ — Expenses, Budgets & Reports"
+        description="Answers to common FinTrack questions: adding transactions, recurring entries, budgets, savings goals, exports, currency and AI insights."
+        path="/faq"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqs.map((faq) => ({
+            '@type': 'Question',
+            name: faq.question,
+            acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+          })),
+        }}
+      />
       <div className="px-4 pt-6 pb-4 space-y-6">
+
         {/* Header */}
         <div className="flex items-center gap-3">
           <Button

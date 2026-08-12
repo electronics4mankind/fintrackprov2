@@ -128,7 +128,8 @@ export default function Dashboard() {
               </AvatarFallback>
             </Avatar>
             <div>
-              <h1 className="text-2xl font-display font-bold">{greeting}</h1>
+              <h1 className="sr-only">Financial Dashboard — income, expenses and budgets overview</h1>
+              <p className="text-2xl font-display font-bold">{greeting}</p>
               <p className="text-lg font-semibold text-muted-foreground">{displayName}</p>
             </div>
           </div>
@@ -287,6 +288,7 @@ export default function Dashboard() {
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.95 }}
           onClick={handleAddNew}
+          aria-label="Add transaction"
           className="fixed bottom-24 right-6 w-14 h-14 rounded-full bg-primary shadow-xl shadow-primary/30 flex items-center justify-center z-40"
         >
           <Plus className="w-7 h-7 text-primary-foreground" />

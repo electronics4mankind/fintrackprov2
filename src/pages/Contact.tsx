@@ -9,6 +9,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
 import { toast } from '@/hooks/use-toast';
+import { Seo } from '@/components/Seo';
 
 export default function Contact() {
   const navigate = useNavigate();
@@ -38,6 +39,7 @@ export default function Contact() {
 
   return (
     <AppLayout>
+      <Seo title="Contact FinTrack Support" description="Get in touch with the FinTrack team for support, feedback or questions about your personal finance tracking." path="/contact" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
