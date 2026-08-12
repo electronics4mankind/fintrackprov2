@@ -1,16 +1,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { corsHeaders, jsonResponse, requireCallerProfile } from "../_shared/auth.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
-
 interface RecurringReminderRequest {
-  email: string;
-  name: string;
   transactions: Array<{
     description: string;
     amount: number;
@@ -36,15 +29,24 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const data: RecurringReminderRequest = await req.json();
-    const { email, name, transactions, currency } = data;
+    const auth = await requireCallerProfile(req);
+    if ("error" in auth) return auth.error;
+    const { email, name } = auth.profile;
 
-    if (!transactions || transactions.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: "No upcoming transactions" }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+    const data = await req.json().catch(() => null) as RecurringReminderRequest | null;
+    if (
+      !data ||
+      !Array.isArray(data.transactions) ||
+      typeof data.currency !== "string" || !/^[A-Z]{3}$/.test(data.currency)
+    ) {
+      return jsonResponse({ error: "Invalid request body" }, 400);
     }
+    const { transactions, currency } = data;
+
+    if (transactions.length === 0) {
+      return jsonResponse({ success: true, message: "No upcoming transactions" });
+    }
+
 
     const totalExpenses = transactions
       .filter(t => t.type === 'expense')
