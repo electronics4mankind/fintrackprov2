@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { Seo } from '@/components/Seo';
 import { useApp } from '@/contexts/AppContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { CURRENCIES, Currency } from '@/types';
@@ -123,6 +124,7 @@ export default function Settings() {
   const [showSessionModal, setShowSessionModal] = useState(false);
   return (
     <AppLayout>
+      <Seo title="Settings & Preferences — FinTrack" description="Manage your currency, notifications, appearance, security and data export preferences in FinTrack." path="/settings" noindex />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">

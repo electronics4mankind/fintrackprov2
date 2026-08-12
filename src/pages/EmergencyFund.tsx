@@ -292,7 +292,7 @@ export default function EmergencyFund() {
 
         {/* History */}
         <div>
-          <h3 className="font-display font-semibold text-lg mb-3">History</h3>
+          <h2 className="font-display font-semibold text-lg mb-3">History</h2>
           {loading ? (
             <div className="flex justify-center py-8">
               <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -342,6 +342,7 @@ export default function EmergencyFund() {
                         {formatAmount(t.amount)}
                       </p>
                       <button
+                        aria-label="Delete this emergency fund entry"
                         onClick={() => setDeleteId(t.id)}
                         className="text-xs text-muted-foreground hover:text-destructive"
                       >

@@ -15,6 +15,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { Seo } from '@/components/Seo';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { TransactionModal } from '@/components/transactions/TransactionModal';
 import { SpendingTrendsChart } from '@/components/charts/SpendingTrendsChart';
@@ -114,6 +115,7 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
+      <Seo title="Financial Dashboard — FinTrack" description="Your money at a glance: balance, monthly income and expenses, category breakdown and recent transactions in FinTrack." path="/dashboard" noindex />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-start justify-between">
@@ -250,7 +252,7 @@ export default function Dashboard() {
         {/* Recent Transactions */}
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-semibold text-lg">Recent Transactions</h3>
+            <h2 className="font-display font-semibold text-lg">Recent Transactions</h2>
             <Button
               variant="ghost"
               size="sm"

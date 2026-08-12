@@ -22,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { Seo } from '@/components/Seo';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { TransactionModal } from '@/components/transactions/TransactionModal';
 import { useApp } from '@/contexts/AppContext';
@@ -284,6 +285,7 @@ export default function Reports() {
 
   return (
     <AppLayout>
+      <Seo title="Financial Reports & Exports — FinTrack" description="Generate professional financial reports and export your transactions as PDF, Excel, CSV or JSON for any date range." path="/reports" noindex />
       <div className="px-4 pt-6 pb-4 space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -386,7 +388,7 @@ export default function Reports() {
           <div className="grid grid-cols-2 gap-4">
             {pieData.income.length > 0 && (
               <div className="glass-card p-4">
-                <h3 className="text-sm font-medium text-center mb-2 text-income">Income</h3>
+                <h2 className="text-sm font-medium text-center mb-2 text-income">Income</h2>
                 <div className="h-40">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -418,7 +420,7 @@ export default function Reports() {
             )}
             {pieData.expense.length > 0 && (
               <div className="glass-card p-4">
-                <h3 className="text-sm font-medium text-center mb-2 text-expense">Expenses</h3>
+                <h2 className="text-sm font-medium text-center mb-2 text-expense">Expenses</h2>
                 <div className="h-40">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -536,7 +538,7 @@ export default function Reports() {
             {/* Sort */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="border-white/10 shrink-0">
+                <Button variant="outline" size="icon" aria-label="Change sort order" className="border-white/10 shrink-0">
                   {sortOrder === 'asc' ? <SortAsc className="w-4 h-4" /> : <SortDesc className="w-4 h-4" />}
                 </Button>
               </DropdownMenuTrigger>
