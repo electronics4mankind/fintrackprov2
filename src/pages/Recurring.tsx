@@ -98,6 +98,7 @@ export default function Recurring() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label="Delete recurring transaction"
                       onClick={() => deleteTransaction(transaction.id)}
                       className="text-muted-foreground hover:text-expense"
                     >

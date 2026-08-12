@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Wallet } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
+import { Seo } from '@/components/Seo';
 
 export default function Splash() {
   const navigate = useNavigate();
@@ -21,6 +22,12 @@ export default function Splash() {
 
   return (
     <div className="min-h-screen w-full relative overflow-hidden flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,#0d2a20_0%,#050b09_70%)] text-emerald-400 px-6">
+      <Seo
+        title="FinTrack — Track Every Penny of Your Money"
+        description="FinTrack is a personal finance companion for tracking income and expenses, setting budgets and savings goals, and exporting professional reports."
+        path="/"
+      />
+
       {/* Dashed ring + icon */}
       <motion.div
         initial={{ scale: 0.85, opacity: 0 }}
@@ -45,7 +52,7 @@ export default function Splash() {
         transition={{ delay: 0.4, duration: 0.6 }}
         className="mt-12 text-5xl font-display font-bold text-emerald-400"
       >
-        FinTrack
+        FinTrack<span className="sr-only"> — Personal Finance &amp; Expense Tracker</span>
       </motion.h1>
       <motion.p
         initial={{ opacity: 0 }}
