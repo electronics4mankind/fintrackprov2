@@ -120,19 +120,18 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     const data = await emailResponse.json();
-    console.log("Budget alert email sent successfully:", data);
+    if (!emailResponse.ok) {
+      console.error("Budget alert email failed:", data);
+      return jsonResponse({ error: "Failed to send email" }, 400);
+    }
+    console.log("Budget alert email sent successfully");
 
-    return new Response(JSON.stringify(data), {
-      status: emailResponse.ok ? 200 : 400,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
-  } catch (error: any) {
+    return jsonResponse({ success: true });
+  } catch (error) {
     console.error("Error in send-budget-alert function:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-    );
+    return jsonResponse({ error: "Internal server error" }, 500);
   }
+
 };
 
 serve(handler);
