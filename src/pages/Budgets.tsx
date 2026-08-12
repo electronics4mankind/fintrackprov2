@@ -178,6 +178,7 @@ export default function Budgets() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label={`Edit budget for ${budget.category}`}
                         onClick={() => {
                           setEditingBudget(budget);
                           setNewLimit(budget.limit.toString());

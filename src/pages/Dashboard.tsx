@@ -250,7 +250,7 @@ export default function Dashboard() {
         {/* Recent Transactions */}
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-semibold text-lg">Recent Transactions</h3>
+            <h2 className="font-display font-semibold text-lg">Recent Transactions</h2>
             <Button
               variant="ghost"
               size="sm"
