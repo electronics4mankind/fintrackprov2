@@ -1,12 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { corsHeaders, jsonResponse, requireCallerProfile } from "../_shared/auth.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 interface CategoryData {
   name: string;
@@ -16,8 +11,6 @@ interface CategoryData {
 }
 
 interface MonthlyReportRequest {
-  email: string;
-  name: string;
   month: string;
   year: string;
   currency: string;
@@ -45,10 +38,27 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const data: MonthlyReportRequest = await req.json();
+    const auth = await requireCallerProfile(req);
+    if ("error" in auth) return auth.error;
+    const { email, name } = auth.profile;
+
+    const data = await req.json().catch(() => null) as MonthlyReportRequest | null;
+    const numbers = data
+      ? [data.totalIncome, data.totalExpenses, data.balance, data.savingsRate, data.transactionCount]
+      : [];
+    if (
+      !data ||
+      typeof data.month !== "string" || data.month.length === 0 || data.month.length > 20 ||
+      typeof data.year !== "string" || !/^\d{4}$/.test(data.year) ||
+      typeof data.currency !== "string" || !/^[A-Z]{3}$/.test(data.currency) ||
+      numbers.some((n) => typeof n !== "number" || !Number.isFinite(n)) ||
+      !Array.isArray(data.topCategories) ||
+      !Array.isArray(data.insights)
+    ) {
+      return jsonResponse({ error: "Invalid request body" }, 400);
+    }
+
     const {
-      email,
-      name,
       month,
       year,
       currency,
@@ -60,6 +70,7 @@ const handler = async (req: Request): Promise<Response> => {
       topCategories,
       insights,
     } = data;
+
 
     const categoryRows = topCategories
       .slice(0, 5)
