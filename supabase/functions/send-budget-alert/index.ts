@@ -1,16 +1,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { corsHeaders, jsonResponse, requireCallerProfile } from "../_shared/auth.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
-
 interface BudgetAlertRequest {
-  email: string;
-  name: string;
   category: string;
   spent: number;
   limit: number;
@@ -24,25 +17,27 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { 
-      email, 
-      name, 
-      category,
-      spent,
-      limit,
-      percentage,
-      currencySymbol 
-    }: BudgetAlertRequest = await req.json();
+    const auth = await requireCallerProfile(req);
+    if ("error" in auth) return auth.error;
+    const { email, name } = auth.profile;
 
-    if (!email) {
-      return new Response(
-        JSON.stringify({ error: "Email is required" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+    const body = await req.json().catch(() => null) as BudgetAlertRequest | null;
+    if (
+      !body ||
+      typeof body.category !== "string" || body.category.length === 0 || body.category.length > 100 ||
+      typeof body.spent !== "number" || !Number.isFinite(body.spent) ||
+      typeof body.limit !== "number" || !Number.isFinite(body.limit) ||
+      typeof body.percentage !== "number" || !Number.isFinite(body.percentage) ||
+      typeof body.currencySymbol !== "string" || body.currencySymbol.length > 8
+    ) {
+      return jsonResponse({ error: "Invalid request body" }, 400);
     }
+
+    const { category, spent, limit, percentage, currencySymbol } = body;
 
     const overBy = spent - limit;
     const siteUrl = Deno.env.get('SITE_URL') || 'https://your-app.lovable.app';
+
 
     const htmlContent = `<!DOCTYPE html>
 <html>
@@ -125,19 +120,18 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     const data = await emailResponse.json();
-    console.log("Budget alert email sent successfully:", data);
+    if (!emailResponse.ok) {
+      console.error("Budget alert email failed:", data);
+      return jsonResponse({ error: "Failed to send email" }, 400);
+    }
+    console.log("Budget alert email sent successfully");
 
-    return new Response(JSON.stringify(data), {
-      status: emailResponse.ok ? 200 : 400,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
-  } catch (error: any) {
+    return jsonResponse({ success: true });
+  } catch (error) {
     console.error("Error in send-budget-alert function:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-    );
+    return jsonResponse({ error: "Internal server error" }, 500);
   }
+
 };
 
 serve(handler);

@@ -1,17 +1,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { corsHeaders, jsonResponse, requireCallerProfile } from "../_shared/auth.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
-
 interface WeeklySummaryRequest {
-  userId: string;
-  email: string;
-  name: string;
   totalSpent: number;
   totalBudget: number;
   percentUsed: number;
@@ -25,27 +17,28 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { 
-      userId, 
-      email, 
-      name, 
-      totalSpent, 
-      totalBudget, 
-      percentUsed, 
-      savingsRate,
-      currencySymbol 
-    }: WeeklySummaryRequest = await req.json();
+    const auth = await requireCallerProfile(req);
+    if ("error" in auth) return auth.error;
+    const { email, name } = auth.profile;
 
-    if (!email) {
-      return new Response(
-        JSON.stringify({ error: "Email is required" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+    const body = await req.json().catch(() => null) as WeeklySummaryRequest | null;
+    if (
+      !body ||
+      typeof body.totalSpent !== "number" || !Number.isFinite(body.totalSpent) ||
+      typeof body.totalBudget !== "number" || !Number.isFinite(body.totalBudget) ||
+      typeof body.percentUsed !== "number" || !Number.isFinite(body.percentUsed) ||
+      typeof body.savingsRate !== "number" || !Number.isFinite(body.savingsRate) ||
+      typeof body.currencySymbol !== "string" || body.currencySymbol.length > 8
+    ) {
+      return jsonResponse({ error: "Invalid request body" }, 400);
     }
+
+    const { totalSpent, totalBudget, percentUsed, savingsRate, currencySymbol } = body;
 
     const statusColor = percentUsed >= 90 ? '#ef4444' : percentUsed >= 75 ? '#f59e0b' : '#22c55e';
     const statusText = percentUsed >= 90 ? 'Over Budget!' : percentUsed >= 75 ? 'Getting Close' : 'On Track';
     const siteUrl = Deno.env.get('SITE_URL') || 'https://your-app.lovable.app';
+
 
     const htmlContent = `<!DOCTYPE html>
 <html>
@@ -133,19 +126,18 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     const data = await emailResponse.json();
-    console.log("Weekly summary email sent successfully:", data);
+    if (!emailResponse.ok) {
+      console.error("Weekly summary email failed:", data);
+      return jsonResponse({ error: "Failed to send email" }, 400);
+    }
+    console.log("Weekly summary email sent successfully");
 
-    return new Response(JSON.stringify(data), {
-      status: emailResponse.ok ? 200 : 400,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
-  } catch (error: any) {
+    return jsonResponse({ success: true });
+  } catch (error) {
     console.error("Error in send-weekly-summary function:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-    );
+    return jsonResponse({ error: "Internal server error" }, 500);
   }
+
 };
 
 serve(handler);
