@@ -9,8 +9,8 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "predev": "bunx tsx scripts/generate-sitemap.ts",
-    "prebuild": "bunx tsx scripts/generate-sitemap.ts"
+    "predev": "bunx tsx scripts/generate-sitemap.ts && bunx tsx scripts/validate-seo.ts",
+    "prebuild": "bunx tsx scripts/generate-sitemap.ts && bunx tsx scripts/validate-seo.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.3",
