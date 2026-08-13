@@ -11,8 +11,8 @@ import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
 import { lovable } from '@/integrations/lovable/index';
-import {
 import { RouteSeo } from '@/components/Seo';
+import {
   emailSchema,
   strongPasswordSchema,
   nameSchema,
