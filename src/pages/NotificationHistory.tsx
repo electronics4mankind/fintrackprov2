@@ -10,6 +10,7 @@ import { format, parseISO, isToday, isYesterday, isThisWeek } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CATEGORY_INFO } from '@/types';
 import { toast } from '@/hooks/use-toast';
+import { RouteSeo } from '@/components/Seo';
 
 export interface NotificationHistoryItem {
   id: string;
@@ -154,6 +155,7 @@ function NotificationHistory() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/notifications" />
       <div className="px-4 pt-6 space-y-6 pb-24">
         {/* Header */}
         <div className="flex items-center gap-3">

@@ -6,6 +6,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { useApp } from '@/contexts/AppContext';
 import { getCategoryLabel } from '@/lib/categoryResolver';
+import { RouteSeo } from '@/components/Seo';
 
 export default function Search() {
   const { transactions } = useApp();
@@ -26,6 +27,7 @@ export default function Search() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/search" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div>

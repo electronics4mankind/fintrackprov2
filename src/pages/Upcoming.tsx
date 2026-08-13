@@ -28,6 +28,7 @@ import { format, isPast, isToday } from 'date-fns';
 import { CATEGORY_INFO, Category } from '@/types';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
 import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
+import { RouteSeo } from '@/components/Seo';
 
 interface UpcomingPayment {
   id: string;
@@ -214,6 +215,7 @@ export default function Upcoming() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/upcoming" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">

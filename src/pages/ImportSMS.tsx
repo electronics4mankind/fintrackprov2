@@ -22,6 +22,7 @@ import { toast } from '@/hooks/use-toast';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
+import { RouteSeo } from '@/components/Seo';
 
 const incomeGroups: { label: string; items: Category[] }[] = [
   { label: 'Income', items: ['salary', 'consultancy', 'freelance', 'investment', 'gift', 'borrowed', 'other'] },
@@ -289,6 +290,7 @@ export default function ImportSMS() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/import-sms" />
       <div className="min-h-screen pb-24">
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border px-4 py-3 flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => goBackToMore(navigate)}>

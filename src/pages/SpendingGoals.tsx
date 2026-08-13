@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
+import { RouteSeo } from '@/components/Seo';
 
 interface SpendingGoal {
   id: string;
@@ -203,6 +204,7 @@ export default function SpendingGoals() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/spending-goals" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">

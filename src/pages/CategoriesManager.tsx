@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useApp } from '@/contexts/AppContext';
 import { setCustomCategories, CustomCategory } from '@/lib/categoryResolver';
 import { goBackToMore } from '@/lib/navigation';
+import { RouteSeo } from '@/components/Seo';
 
 type Row = CustomCategory & { editing?: boolean; draft?: string };
 
@@ -154,6 +155,7 @@ export default function CategoriesManager() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/categories" />
       <div className="px-4 pt-6 pb-4 space-y-5">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => goBackToMore(navigate)}>

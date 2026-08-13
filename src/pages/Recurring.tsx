@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
 import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
+import { RouteSeo } from '@/components/Seo';
 
 export default function Recurring() {
   const { transactions, formatAmount, deleteTransaction } = useApp();
@@ -30,6 +31,7 @@ export default function Recurring() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/recurring" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">

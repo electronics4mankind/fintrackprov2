@@ -39,6 +39,7 @@ import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
 import { format } from 'date-fns';
+import { RouteSeo } from '@/components/Seo';
 
 interface EFTxn {
   id: string;
@@ -168,6 +169,7 @@ export default function EmergencyFund() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/emergency-fund" />
       <div className="px-4 pt-6 pb-24 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">

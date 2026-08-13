@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
+import { RouteSeo } from '@/components/Seo';
 
 export default function Profile() {
   const { user, session } = useApp();
@@ -118,6 +119,7 @@ export default function Profile() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/profile" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
