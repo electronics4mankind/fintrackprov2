@@ -21,6 +21,8 @@ import { parseSMS, isLikelyTransactionSMS, ParsedSMS } from '@/lib/smsParser';
 import { toast } from '@/hooks/use-toast';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { supabase } from '@/integrations/supabase/client';
+import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
+import { RouteSeo } from '@/components/Seo';
 
 const incomeGroups: { label: string; items: Category[] }[] = [
   { label: 'Income', items: ['salary', 'consultancy', 'freelance', 'investment', 'gift', 'borrowed', 'other'] },
@@ -288,6 +290,7 @@ export default function ImportSMS() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/import-sms" />
       <div className="min-h-screen pb-24">
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border px-4 py-3 flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => goBackToMore(navigate)}>
@@ -414,7 +417,7 @@ export default function ImportSMS() {
                     <div className="flex items-center justify-between rounded-xl bg-muted/35 px-3 py-2">
                       <div className="flex items-center gap-2 text-sm">
                         <CategoryIcon category={row.category} size="sm" />
-                        <span>{CATEGORY_INFO[row.category].label}</span>
+                        <span>{getCategoryLabel(row.category)}</span>
                       </div>
                       <Badge variant={isIncome ? 'secondary' : 'outline'}>{isIncome ? 'Credit' : 'Debit'}</Badge>
                     </div>
@@ -543,7 +546,7 @@ export default function ImportSMS() {
                         <SelectLabel>{group.label}</SelectLabel>
                         {group.items.map((cat) => (
                           <SelectItem key={`${group.label}-${cat}`} value={cat}>
-                            {CATEGORY_INFO[cat].label}
+                            {getCategoryLabel(cat)}
                           </SelectItem>
                         ))}
                       </SelectGroup>

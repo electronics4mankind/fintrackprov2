@@ -9,6 +9,7 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
 import { strongPasswordSchema } from '@/lib/security';
+import { RouteSeo } from '@/components/Seo';
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -89,6 +90,7 @@ export default function ResetPassword() {
   if (isChecking) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
+      <RouteSeo path="/reset-password" />
         <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
       </div>
     );

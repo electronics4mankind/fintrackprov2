@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { emailSchema, checkRateLimit, getRateLimitRemaining } from '@/lib/security';
+import { RouteSeo } from '@/components/Seo';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -69,6 +70,7 @@ export default function ForgotPassword() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6 relative overflow-hidden">
+      <RouteSeo path="/forgot-password" />
       <div className="absolute inset-0 splash-gradient" />
       <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
       <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl" />

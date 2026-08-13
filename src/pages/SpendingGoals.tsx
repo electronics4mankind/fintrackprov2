@@ -19,6 +19,8 @@ import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
+import { RouteSeo } from '@/components/Seo';
 
 interface SpendingGoal {
   id: string;
@@ -76,7 +78,7 @@ export default function SpendingGoals() {
       queryClient.invalidateQueries({ queryKey: ['spending-goals'] });
       toast({
         title: 'Spending goal created',
-        description: `Target for ${CATEGORY_INFO[newCategory].label} has been set.`,
+        description: `Target for ${getCategoryLabel(newCategory)} has been set.`,
       });
       resetForm();
     },
@@ -202,6 +204,7 @@ export default function SpendingGoals() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/spending-goals" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -392,7 +395,7 @@ export default function SpendingGoals() {
                   <SelectValue>
                     <div className="flex items-center gap-2">
                       <CategoryIcon category={newCategory} size="sm" />
-                      <span>{CATEGORY_INFO[newCategory].label}</span>
+                      <span>{getCategoryLabel(newCategory)}</span>
                     </div>
                   </SelectValue>
                 </SelectTrigger>
@@ -401,7 +404,7 @@ export default function SpendingGoals() {
                     <SelectItem key={cat} value={cat}>
                       <div className="flex items-center gap-2">
                         <CategoryIcon category={cat} size="sm" />
-                        <span>{CATEGORY_INFO[cat].label}</span>
+                        <span>{getCategoryLabel(cat)}</span>
                       </div>
                     </SelectItem>
                   ))}

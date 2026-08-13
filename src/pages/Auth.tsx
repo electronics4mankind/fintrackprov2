@@ -11,6 +11,7 @@ import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
 import { lovable } from '@/integrations/lovable/index';
+import { RouteSeo } from '@/components/Seo';
 import {
   emailSchema,
   strongPasswordSchema,
@@ -200,6 +201,7 @@ export default function Auth() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#050b09]">
+      <RouteSeo path="/auth" />
         <div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin" />
       </div>
     );

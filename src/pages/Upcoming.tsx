@@ -27,6 +27,8 @@ import { goBackToMore } from '@/lib/navigation';
 import { format, isPast, isToday } from 'date-fns';
 import { CATEGORY_INFO, Category } from '@/types';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
+import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
+import { RouteSeo } from '@/components/Seo';
 
 interface UpcomingPayment {
   id: string;
@@ -213,6 +215,7 @@ export default function Upcoming() {
 
   return (
     <AppLayout>
+      <RouteSeo path="/upcoming" />
       <div className="px-4 pt-6 pb-4 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -314,7 +317,7 @@ export default function Upcoming() {
                     <SelectItem key={cat} value={cat}>
                       <div className="flex items-center gap-2">
                         <CategoryIcon category={cat} size="sm" />
-                        <span>{CATEGORY_INFO[cat].label}</span>
+                        <span>{getCategoryLabel(cat)}</span>
                       </div>
                     </SelectItem>
                   ))}
@@ -430,7 +433,7 @@ function PaymentsList({
         {payments.map((payment, index) => {
           const dueDateStatus = getDueDateStatus(payment.due_date);
           const isCompleted = payment.status === 'completed';
-          const categoryInfo = CATEGORY_INFO[payment.category];
+          const categoryInfo = getCategoryInfo(payment.category);
 
           return (
             <motion.div
