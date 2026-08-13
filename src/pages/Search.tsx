@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
 import { useApp } from '@/contexts/AppContext';
-import { CATEGORY_INFO } from '@/types';
+import { getCategoryLabel } from '@/lib/categoryResolver';
 
 export default function Search() {
   const { transactions } = useApp();
@@ -18,7 +18,7 @@ export default function Search() {
     return transactions.filter(t =>
       t.description.toLowerCase().includes(searchTerm) ||
       t.remarks?.toLowerCase().includes(searchTerm) ||
-      CATEGORY_INFO[t.category].label.toLowerCase().includes(searchTerm) ||
+      getCategoryLabel(t.category).toLowerCase().includes(searchTerm) ||
       t.creditFrom?.toLowerCase().includes(searchTerm) ||
       t.debitTo?.toLowerCase().includes(searchTerm)
     ).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
