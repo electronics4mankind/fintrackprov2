@@ -21,8 +21,9 @@ import {
   Wallet,
   LucideIcon,
 } from 'lucide-react';
-import { Category, CATEGORY_INFO } from '@/types';
+import { Category } from '@/types';
 import { cn } from '@/lib/utils';
+import { getCategoryInfo } from '@/lib/categoryResolver';
 
 const iconMap: Record<string, LucideIcon> = {
   Briefcase,
@@ -48,7 +49,7 @@ const iconMap: Record<string, LucideIcon> = {
 };
 
 interface CategoryIconProps {
-  category: Category;
+  category: Category | string;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   showBackground?: boolean;
@@ -60,7 +61,9 @@ export function CategoryIcon({
   size = 'md',
   showBackground = false 
 }: CategoryIconProps) {
-  const info = CATEGORY_INFO[category];
+  // Resolves built-in and custom (c_*) categories, always returning a
+  // safe fallback so an unknown category can never crash the app.
+  const info = getCategoryInfo(category);
   const Icon = iconMap[info.icon] || MoreHorizontal;
 
   const sizeClasses = {
