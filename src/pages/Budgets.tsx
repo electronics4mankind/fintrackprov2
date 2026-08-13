@@ -15,6 +15,7 @@ import { Category, CATEGORY_INFO, Budget } from '@/types';
 import { format, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
 
 export default function Budgets() {
   const { budgets, addBudget, updateBudget, transactions, formatAmount } = useApp();
@@ -76,7 +77,7 @@ export default function Budgets() {
 
     toast({
       title: 'Budget created',
-      description: `Budget for ${CATEGORY_INFO[newCategory].label} has been set.`,
+      description: `Budget for ${getCategoryLabel(newCategory)} has been set.`,
     });
 
     setNewLimit('');
@@ -167,7 +168,7 @@ export default function Budgets() {
                     <div className="flex items-center gap-3">
                       <CategoryIcon category={budget.category} showBackground size="lg" />
                       <div>
-                        <p className="font-medium">{CATEGORY_INFO[budget.category].label}</p>
+                        <p className="font-medium">{getCategoryLabel(budget.category)}</p>
                         <p className="text-sm text-muted-foreground">
                           {formatAmount(budget.spent)} of {formatAmount(budget.limit)}
                         </p>
@@ -242,7 +243,7 @@ export default function Budgets() {
                   <SelectValue>
                     <div className="flex items-center gap-2">
                       <CategoryIcon category={newCategory} size="sm" />
-                      <span>{CATEGORY_INFO[newCategory].label}</span>
+                      <span>{getCategoryLabel(newCategory)}</span>
                     </div>
                   </SelectValue>
                 </SelectTrigger>
@@ -251,7 +252,7 @@ export default function Budgets() {
                     <SelectItem key={cat} value={cat}>
                       <div className="flex items-center gap-2">
                         <CategoryIcon category={cat} size="sm" />
-                        <span>{CATEGORY_INFO[cat].label}</span>
+                        <span>{getCategoryLabel(cat)}</span>
                       </div>
                     </SelectItem>
                   ))}
@@ -288,7 +289,7 @@ export default function Budgets() {
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <CategoryIcon category={editingBudget.category} showBackground size="lg" />
-                <span className="font-medium">{CATEGORY_INFO[editingBudget.category].label}</span>
+                <span className="font-medium">{getCategoryLabel(editingBudget.category)}</span>
               </div>
 
               <div className="space-y-2">

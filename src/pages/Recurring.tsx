@@ -10,6 +10,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { goBackToMore } from '@/lib/navigation';
+import { getCategoryLabel, getCategoryInfo } from '@/lib/categoryResolver';
 
 export default function Recurring() {
   const { transactions, formatAmount, deleteTransaction } = useApp();
@@ -77,7 +78,7 @@ export default function Recurring() {
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{transaction.description}</p>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <span>{CATEGORY_INFO[transaction.category].label}</span>
+                        <span>{getCategoryLabel(transaction.category)}</span>
                         <span>•</span>
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
