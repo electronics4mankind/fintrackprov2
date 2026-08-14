@@ -142,11 +142,13 @@ export async function buildComprehensiveReportExcel({
     properties: { defaultRowHeight: 18, tabColor: { argb: C.primary } },
   });
   applyPage(s1);
+  // 6 columns so the three KPI cards (2 columns each) are exactly equal width
   s1.columns = [
-    { width: 26 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 },
+    { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 },
   ];
 
-  styleTitleBanner(s1, 1, 5, 'Comprehensive Financial Statement', period);
+  styleTitleBanner(s1, 1, 6, 'Comprehensive Financial Statement', period);
+
 
   // Info block (label + value on same row)
   const infoStart = 4;
@@ -190,6 +192,9 @@ export async function buildComprehensiveReportExcel({
     h.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: card.color } };
     h.alignment = { vertical: 'middle', horizontal: 'center' };
     h.border = border;
+    const h2 = s1.getCell(cardsRow, col + 1);
+    h2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: card.color } };
+    h2.border = border;
     s1.getRow(cardsRow).height = 22;
 
     const v = s1.getCell(cardsRow + 1, col);
@@ -200,6 +205,9 @@ export async function buildComprehensiveReportExcel({
     v.alignment = { vertical: 'middle', horizontal: 'center' };
     v.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.white } };
     v.border = border;
+    const v2 = s1.getCell(cardsRow + 1, col + 1);
+    v2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.white } };
+    v2.border = border;
     s1.getRow(cardsRow + 1).height = 34;
   });
 

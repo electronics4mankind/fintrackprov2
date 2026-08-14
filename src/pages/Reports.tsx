@@ -288,9 +288,9 @@ export default function Reports() {
       <Seo title="Financial Reports & Exports — FinTrack" description="Generate professional financial reports and export your transactions as PDF, Excel, CSV or JSON for any date range." path="/reports" noindex />
       <div className="px-4 pt-6 pb-4 space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-display font-bold">Reports</h1>
-          <div className="flex gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-lg sm:text-2xl font-display font-bold shrink-0">Reports</h1>
+          <div className="flex items-center gap-1.5 min-w-0">
             <Button
               variant="outline"
               size="sm"
@@ -298,26 +298,27 @@ export default function Reports() {
                 setSelectionMode(!selectionMode);
                 setSelectedIds([]);
               }}
-              className="border-white/10"
+              className="border-white/10 h-8 px-2 text-xs"
             >
               {selectionMode ? 'Cancel' : 'Select'}
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="border-white/10"
+              className="border-white/10 h-8 px-2 text-xs"
               onClick={() => setShowPreview(true)}
             >
-              <Eye className="w-4 h-4 mr-2" />
+              <Eye className="w-3.5 h-3.5 mr-1" />
               Preview
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="border-white/10">
-                  <Download className="w-4 h-4 mr-2" />
+                <Button variant="outline" size="sm" className="border-white/10 h-8 px-2 text-xs">
+                  <Download className="w-3.5 h-3.5 mr-1" />
                   Export
                 </Button>
               </DropdownMenuTrigger>
+
               <DropdownMenuContent className="bg-card border-white/10">
                 <DropdownMenuItem onClick={exportToExcel}>
                   <FileSpreadsheet className="w-4 h-4 mr-2 text-emerald-500" />

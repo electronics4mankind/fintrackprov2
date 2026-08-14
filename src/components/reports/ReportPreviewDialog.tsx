@@ -110,55 +110,90 @@ export function ReportPreviewDialog({
   // For visual ledger preview (PDF/Excel) — flex basis mapped from column widths
   const totalPdfWidth = LEDGER_COLUMNS.reduce((s, c) => s + c.pdfWidth, 0);
 
+  const rows = sample.map((t, i) => {
+    const credit = t.type === 'income' ? t.amount : 0;
+    const debit = t.type === 'expense' ? t.amount : 0;
+    const bal = sample
+      .slice(0, i + 1)
+      .reduce((s, x) => s + (x.type === 'income' ? x.amount : -x.amount), 0);
+    return {
+      id: t.id,
+      date: format(new Date(t.date), 'dd MMM yyyy'),
+      type: t.type === 'income' ? 'Credit' : 'Debit',
+      category: getCategoryLabel(t.category),
+      description: t.description,
+      credit: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : '—',
+      debit: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : '—',
+      balance: formatSafeAmount(bal, currency.symbol, currency.code),
+      fromTo: (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
+      isIncome: t.type === 'income',
+    };
+  });
+
   const renderLedger = (accent: string) => (
-    <div className="rounded-lg border border-white/10 overflow-x-auto">
-      <table className="w-full text-[11px]" style={{ tableLayout: 'fixed', minWidth: 620 }}>
-        <colgroup>
-          {LEDGER_COLUMNS.map((c) => (
-            <col key={c.key} style={{ width: `${(c.pdfWidth / totalPdfWidth) * 100}%` }} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr className={`${accent} text-white`}>
+    <div className="space-y-2">
+      {/* Mobile: stacked cards — no horizontal scrolling */}
+      <div className="sm:hidden space-y-2">
+        <div className={`${accent} text-white rounded-t-lg px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide`}>
+          Transaction Ledger
+        </div>
+        {rows.length === 0 && (
+          <p className="text-center text-xs text-muted-foreground py-4">No transactions in this period</p>
+        )}
+        {rows.map((r) => (
+          <div key={r.id} className="rounded-lg border border-white/10 p-2.5 space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-medium truncate">{r.description}</p>
+                <p className="text-[10px] text-muted-foreground">
+                  {r.date} • {r.category}
+                </p>
+              </div>
+              <p className={`text-xs font-semibold shrink-0 ${r.isIncome ? 'text-income' : 'text-expense'}`}>
+                {r.isIncome ? r.credit : r.debit}
+              </p>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+              <span className="truncate">{r.isIncome ? 'From' : 'To'}: {r.fromTo}</span>
+              <span className="font-semibold text-foreground shrink-0">Bal {r.balance}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop/tablet: full table */}
+      <div className="hidden sm:block rounded-lg border border-white/10">
+        <table className="w-full text-[11px]" style={{ tableLayout: 'fixed' }}>
+          <colgroup>
             {LEDGER_COLUMNS.map((c) => (
-              <th
-                key={c.key}
-                className="px-2 py-2 font-semibold text-[10px] uppercase tracking-wide"
-                style={{ textAlign: c.align }}
-              >
-                {c.header}
-              </th>
+              <col key={c.key} style={{ width: `${(c.pdfWidth / totalPdfWidth) * 100}%` }} />
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sample.length === 0 && (
-            <tr>
-              <td colSpan={LEDGER_COLUMNS.length} className="px-2 py-6 text-center text-muted-foreground">
-                No transactions in this period
-              </td>
+          </colgroup>
+          <thead>
+            <tr className={`${accent} text-white`}>
+              {LEDGER_COLUMNS.map((c) => (
+                <th
+                  key={c.key}
+                  className="px-2 py-2 font-semibold text-[10px] uppercase tracking-wide"
+                  style={{ textAlign: c.align }}
+                >
+                  {c.header}
+                </th>
+              ))}
             </tr>
-          )}
-          {sample.map((t, i) => {
-            const credit = t.type === 'income' ? t.amount : 0;
-            const debit = t.type === 'expense' ? t.amount : 0;
-            const bal = sample
-              .slice(0, i + 1)
-              .reduce((s, x) => s + (x.type === 'income' ? x.amount : -x.amount), 0);
-            const cells = {
-              date: format(new Date(t.date), 'dd MMM yyyy'),
-              type: t.type === 'income' ? 'Credit' : 'Debit',
-              category: getCategoryLabel(t.category),
-              description: t.description,
-              credit: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : '—',
-              debit: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : '—',
-              balance: formatSafeAmount(bal, currency.symbol, currency.code),
-              fromTo: (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
-            };
-            return (
-              <tr key={t.id} className={i % 2 ? 'bg-white/5' : ''}>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={LEDGER_COLUMNS.length} className="px-2 py-6 text-center text-muted-foreground">
+                  No transactions in this period
+                </td>
+              </tr>
+            )}
+            {rows.map((r, i) => (
+              <tr key={r.id} className={i % 2 ? 'bg-white/5' : ''}>
                 {LEDGER_COLUMNS.map((c) => {
-                  const v = cells[c.key as keyof typeof cells];
+                  const v = r[c.key as keyof typeof r] as string;
                   const tone =
                     c.key === 'credit'
                       ? 'text-income'
@@ -178,23 +213,24 @@ export function ReportPreviewDialog({
                   );
                 })}
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 
+
   const SummaryCards = () => (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3">
       {[
         { label: 'Total Income', v: summary.income, tone: 'text-income' },
         { label: 'Total Expenses', v: summary.expenses, tone: 'text-expense' },
         { label: 'Net Balance', v: summary.balance, tone: summary.balance >= 0 ? 'text-income' : 'text-expense' },
       ].map((c) => (
-        <div key={c.label} className="rounded-lg border border-white/10 p-3">
+        <div key={c.label} className="rounded-lg border border-white/10 p-2 sm:p-3 min-w-0">
           <p className="text-[10px] uppercase text-muted-foreground">{c.label}</p>
-          <p className={`text-sm font-bold mt-1 ${c.tone}`}>
+          <p className={`text-[11px] sm:text-sm font-bold mt-1 break-words ${c.tone}`}>
             {formatSafeAmount(c.v, currency.symbol, currency.code)}
           </p>
         </div>
@@ -204,7 +240,7 @@ export function ReportPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-card border-white/10">
+      <DialogContent className="max-w-3xl w-[calc(100vw-1.5rem)] max-h-[90vh] overflow-x-hidden overflow-y-auto bg-card border-white/10">
         <DialogHeader>
           <DialogTitle>Report Preview</DialogTitle>
         </DialogHeader>
@@ -283,14 +319,14 @@ export function ReportPreviewDialog({
                 </Label>
               </div>
             </div>
-            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-auto max-h-[45vh] font-mono whitespace-pre">
+            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-y-auto max-h-[45vh] font-mono whitespace-pre-wrap break-words">
 {csvText}
             </pre>
           </TabsContent>
 
           {/* JSON */}
           <TabsContent value="json" className="space-y-3 mt-4">
-            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-auto max-h-[55vh] font-mono whitespace-pre">
+            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-y-auto max-h-[55vh] font-mono whitespace-pre-wrap break-words">
 {jsonText}
             </pre>
           </TabsContent>
