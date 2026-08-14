@@ -252,6 +252,34 @@
 .light { --runlight-card-bg: hsl(var(--card)); }
 .dark  { --runlight-card-bg: hsl(var(--card)); }
 
+/* Horizontal running rainbow line (used on the bottom app bar top edge) */
+@keyframes runlight-sweep {
+  from { background-position: 0% 0; }
+  to   { background-position: -200% 0; }
+}
+
+.nav-runline {
+  height: 2px;
+  width: 100%;
+  background-image: linear-gradient(
+    90deg,
+    hsl(334 100% 62%),
+    hsl(40 100% 64%),
+    hsl(160 100% 60%),
+    hsl(192 100% 62%),
+    hsl(269 100% 76%),
+    hsl(334 100% 62%)
+  );
+  background-size: 200% 100%;
+  animation: runlight-sweep calc(var(--runlight-duration) * 1.5) linear infinite;
+}
+
+html[data-runlights="off"] .nav-runline,
+html[data-reduced-motion="on"] .nav-runline {
+  display: none;
+}
+
+
 @layer components {
   .glass-card {
     @apply relative backdrop-blur-2xl border border-border/30 rounded-2xl shadow-2xl;

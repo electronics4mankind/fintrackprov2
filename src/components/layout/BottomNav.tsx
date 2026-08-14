@@ -190,11 +190,13 @@ export function BottomNav() {
       {/* Bottom Nav — dark bar with raised center Home button */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 safe-area-pb pointer-events-none">
         <div className="relative max-w-screen-xl mx-auto pointer-events-auto">
-          {/* Dark bar */}
-          <div className="mx-0 bg-[#111] dark:bg-[#0a0a0a] text-white shadow-[0_-4px_20px_rgba(0,0,0,0.35)]">
+          {/* Bar — follows the active theme */}
+          <div className="mx-0 bg-card text-card-foreground border-t border-border/60 shadow-[0_-4px_20px_hsl(var(--foreground)/0.12)]">
+            {/* Rainbow running light on the top edge only */}
+            <div className="nav-runline" aria-hidden />
             <div className="flex items-end justify-between px-2 pt-2 pb-2">
               {/* Left group */}
-              <div className="flex flex-1 justify-around text-white/90">
+              <div className="flex flex-1 justify-around">
                 {leftItems.map((item) => (
                   <NavButton key={item.label} item={item} />
                 ))}
@@ -204,13 +206,14 @@ export function BottomNav() {
               <div className="w-20 shrink-0" aria-hidden />
 
               {/* Right group */}
-              <div className="flex flex-1 justify-around text-white/90">
+              <div className="flex flex-1 justify-around">
                 {rightItems.map((item) => (
                   <NavButton key={item.label} item={item} />
                 ))}
               </div>
             </div>
           </div>
+
 
           {/* Raised Home button */}
           <button
@@ -219,16 +222,17 @@ export function BottomNav() {
             className={cn(
               'absolute left-1/2 -translate-x-1/2 -top-6',
               'w-16 h-16 rounded-full flex items-center justify-center',
-              'bg-primary shadow-lg shadow-primary/40 ring-4 ring-[#111] dark:ring-[#0a0a0a]',
+              'bg-primary shadow-lg shadow-primary/40 ring-4 ring-card',
               'transition-transform active:scale-95',
               homeActive && 'scale-105',
             )}
           >
             <Home className="w-7 h-7 text-primary-foreground" strokeWidth={2.4} />
           </button>
-          <span className="absolute left-1/2 -translate-x-1/2 bottom-1 text-[13px] font-semibold text-white pointer-events-none">
+          <span className="absolute left-1/2 -translate-x-1/2 bottom-1 text-[13px] font-semibold text-foreground pointer-events-none">
             Home
           </span>
+
         </div>
       </nav>
 
