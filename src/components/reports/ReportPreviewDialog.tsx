@@ -222,15 +222,15 @@ export function ReportPreviewDialog({
 
 
   const SummaryCards = () => (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3">
       {[
         { label: 'Total Income', v: summary.income, tone: 'text-income' },
         { label: 'Total Expenses', v: summary.expenses, tone: 'text-expense' },
         { label: 'Net Balance', v: summary.balance, tone: summary.balance >= 0 ? 'text-income' : 'text-expense' },
       ].map((c) => (
-        <div key={c.label} className="rounded-lg border border-white/10 p-3">
+        <div key={c.label} className="rounded-lg border border-white/10 p-2 sm:p-3 min-w-0">
           <p className="text-[10px] uppercase text-muted-foreground">{c.label}</p>
-          <p className={`text-sm font-bold mt-1 ${c.tone}`}>
+          <p className={`text-[11px] sm:text-sm font-bold mt-1 break-words ${c.tone}`}>
             {formatSafeAmount(c.v, currency.symbol, currency.code)}
           </p>
         </div>
@@ -240,7 +240,7 @@ export function ReportPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-card border-white/10">
+      <DialogContent className="max-w-3xl w-[calc(100vw-1.5rem)] max-h-[90vh] overflow-x-hidden overflow-y-auto bg-card border-white/10">
         <DialogHeader>
           <DialogTitle>Report Preview</DialogTitle>
         </DialogHeader>
@@ -319,14 +319,14 @@ export function ReportPreviewDialog({
                 </Label>
               </div>
             </div>
-            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-auto max-h-[45vh] font-mono whitespace-pre">
+            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-y-auto max-h-[45vh] font-mono whitespace-pre-wrap break-words">
 {csvText}
             </pre>
           </TabsContent>
 
           {/* JSON */}
           <TabsContent value="json" className="space-y-3 mt-4">
-            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-auto max-h-[55vh] font-mono whitespace-pre">
+            <pre className="text-[11px] bg-black/60 text-emerald-200 p-3 rounded-lg overflow-y-auto max-h-[55vh] font-mono whitespace-pre-wrap break-words">
 {jsonText}
             </pre>
           </TabsContent>
