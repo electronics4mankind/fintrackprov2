@@ -222,16 +222,17 @@ export function BottomNav() {
             className={cn(
               'absolute left-1/2 -translate-x-1/2 -top-6',
               'w-16 h-16 rounded-full flex items-center justify-center',
-              'bg-primary shadow-lg shadow-primary/40 ring-4 ring-[#111] dark:ring-[#0a0a0a]',
+              'bg-primary shadow-lg shadow-primary/40 ring-4 ring-card',
               'transition-transform active:scale-95',
               homeActive && 'scale-105',
             )}
           >
             <Home className="w-7 h-7 text-primary-foreground" strokeWidth={2.4} />
           </button>
-          <span className="absolute left-1/2 -translate-x-1/2 bottom-1 text-[13px] font-semibold text-white pointer-events-none">
+          <span className="absolute left-1/2 -translate-x-1/2 bottom-1 text-[13px] font-semibold text-foreground pointer-events-none">
             Home
           </span>
+
         </div>
       </nav>
 
