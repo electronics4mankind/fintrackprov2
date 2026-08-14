@@ -142,11 +142,13 @@ export async function buildComprehensiveReportExcel({
     properties: { defaultRowHeight: 18, tabColor: { argb: C.primary } },
   });
   applyPage(s1);
+  // 6 columns so the three KPI cards (2 columns each) are exactly equal width
   s1.columns = [
-    { width: 26 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 },
+    { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 },
   ];
 
-  styleTitleBanner(s1, 1, 5, 'Comprehensive Financial Statement', period);
+  styleTitleBanner(s1, 1, 6, 'Comprehensive Financial Statement', period);
+
 
   // Info block (label + value on same row)
   const infoStart = 4;
