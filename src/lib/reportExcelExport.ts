@@ -192,6 +192,9 @@ export async function buildComprehensiveReportExcel({
     h.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: card.color } };
     h.alignment = { vertical: 'middle', horizontal: 'center' };
     h.border = border;
+    const h2 = s1.getCell(cardsRow, col + 1);
+    h2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: card.color } };
+    h2.border = border;
     s1.getRow(cardsRow).height = 22;
 
     const v = s1.getCell(cardsRow + 1, col);
@@ -202,6 +205,9 @@ export async function buildComprehensiveReportExcel({
     v.alignment = { vertical: 'middle', horizontal: 'center' };
     v.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.white } };
     v.border = border;
+    const v2 = s1.getCell(cardsRow + 1, col + 1);
+    v2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.white } };
+    v2.border = border;
     s1.getRow(cardsRow + 1).height = 34;
   });
 
