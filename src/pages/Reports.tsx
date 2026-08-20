@@ -13,7 +13,8 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
-  Wallet
+  Wallet,
+  AlertTriangle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,6 +70,7 @@ export default function Reports() {
   const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>();
   const [showModal, setShowModal] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   // Persist prefs on change
   useEffect(() => {
