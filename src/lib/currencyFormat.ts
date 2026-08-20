@@ -6,8 +6,10 @@
 const WINANSI_SAFE = /^[\x20-\x7E€£¥¢]+$/;
 
 /** Safe symbol for legacy encodings (jsPDF, CSV without BOM). */
-export const safeCurrencySymbol = (symbol: string, code: string): string =>
-  WINANSI_SAFE.test(symbol) ? symbol : `${code} `;
+export const safeCurrencySymbol = (symbol: string, code: string): string => {
+  if (!symbol && !code) return ''; // explicit "no prefix" mode
+  return WINANSI_SAFE.test(symbol) ? symbol : `${code} `;
+};
 
 /** Formats an amount with a currency prefix — safe for PDFs and CSV. */
 export const formatSafeAmount = (
