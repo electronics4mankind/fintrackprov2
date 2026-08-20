@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import { format } from 'date-fns';
 import { CATEGORY_INFO, Transaction } from '@/types';
+import { KPI_CARDS } from '@/lib/reportColumns';
 
 interface ReportUser {
   name?: string | null;
@@ -177,11 +178,17 @@ export async function buildComprehensiveReportExcel({
 
   // Summary cards row
   const cardsRow = infoStart + info.length + 2;
-  const cards = [
-    { label: 'TOTAL INCOME', value: summary.income, color: C.income },
-    { label: 'TOTAL EXPENSES', value: summary.expenses, color: C.expense },
-    { label: 'NET BALANCE', value: summary.balance, color: C.balance },
-  ];
+  const cardColors: Record<string, string> = {
+    income: C.income,
+    expenses: C.expense,
+    balance: C.balance,
+  };
+  const cards = KPI_CARDS.map((c) => ({
+    label: c.label.toUpperCase(),
+    value: summary[c.key],
+    color: cardColors[c.key],
+  }));
+
   cards.forEach((card, i) => {
     const col = 1 + i * 2;
     // header
