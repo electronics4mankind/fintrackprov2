@@ -235,18 +235,25 @@ export function ReportPreviewDialog({
 
   const SummaryCards = () => (
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
-      {[
-        { label: 'Total Income', v: summary.income, tone: 'text-income' },
-        { label: 'Total Expenses', v: summary.expenses, tone: 'text-expense' },
-        { label: 'Net Balance', v: summary.balance, tone: summary.balance >= 0 ? 'text-income' : 'text-expense' },
-      ].map((c) => (
-        <div key={c.label} className="rounded-lg border border-white/10 p-2 sm:p-3 min-w-0">
-          <p className="text-[10px] uppercase text-muted-foreground">{c.label}</p>
-          <p className={`text-[11px] sm:text-sm font-bold mt-1 break-words ${c.tone}`}>
-            {formatSafeAmount(c.v, currency.symbol, currency.code)}
-          </p>
-        </div>
-      ))}
+      {KPI_CARDS.map((c) => {
+        const v = summary[c.key];
+        const tone =
+          c.key === 'income'
+            ? 'text-income'
+            : c.key === 'expenses'
+            ? 'text-expense'
+            : v >= 0
+            ? 'text-income'
+            : 'text-expense';
+        return (
+          <div key={c.key} className="rounded-lg border border-white/10 p-2 sm:p-3 min-w-0">
+            <p className="text-[10px] uppercase text-muted-foreground">{c.label}</p>
+            <p className={`text-[11px] sm:text-sm font-bold mt-1 break-words ${tone}`}>
+              {formatSafeAmount(v, currency.symbol, currency.code)}
+            </p>
+          </div>
+        );
+      })}
     </div>
   );
 
