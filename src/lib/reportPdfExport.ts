@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
 import { CATEGORY_INFO, Transaction } from '@/types';
+import { KPI_CARDS } from '@/lib/reportColumns';
 
 interface ReportUser {
   name?: string | null;
@@ -149,11 +150,22 @@ function drawSummaryCards(
   const gap = 12;
   const cardW = (pageWidth - 80 - gap * 2) / 3;
   const cardH = 60;
-  const items = [
-    { label: 'Total Income', value: summary.income, color: BRAND.income },
-    { label: 'Total Expenses', value: summary.expenses, color: BRAND.expense },
-    { label: 'Net Balance', value: summary.balance, color: BRAND.balance },
-  ];
+  const values: Record<string, number> = {
+    income: summary.income,
+    expenses: summary.expenses,
+    balance: summary.balance,
+  };
+  const colors: Record<string, [number, number, number]> = {
+    income: BRAND.income,
+    expenses: BRAND.expense,
+    balance: BRAND.balance,
+  };
+  const items = KPI_CARDS.map((c) => ({
+    label: c.label,
+    value: values[c.key],
+    color: colors[c.key],
+  }));
+
 
   items.forEach((it, i) => {
     const x = 40 + i * (cardW + gap);
@@ -326,16 +338,16 @@ export function buildComprehensiveReportPdf({
       t.type === 'income' ? 'Credit' : 'Debit',
       (CATEGORY_INFO[t.category] || CATEGORY_INFO.other).label,
       t.description,
-      credit > 0 ? fmtAmt(credit, symbol) : '—',
-      debit > 0 ? fmtAmt(debit, symbol) : '—',
-      fmtAmt(runningBalance, symbol),
+      credit > 0 ? fmtAmt(credit, '') : '—',
+      debit > 0 ? fmtAmt(debit, '') : '—',
+      fmtAmt(runningBalance, ''),
       (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
     ];
   });
 
   autoTable(doc, {
     startY: cursorY,
-    head: [['Date', 'Type', 'Category', 'Description', 'Credit', 'Debit', 'Balance', 'From / To']],
+    head: [['Date', 'Type', 'Category', 'Description', `Credit (${currency.code})`, `Debit (${currency.code})`, `Balance (${currency.code})`, 'From / To']],
     body: transactionRows.length
       ? transactionRows
       : [['—', '—', '—', 'No transactions in this period', '—', '—', '—', '—']],

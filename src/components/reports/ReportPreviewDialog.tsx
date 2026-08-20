@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FileText, FileSpreadsheet, FileJson, Download } from 'lucide-react';
 import { formatPeriod, formatSafeAmount } from '@/lib/currencyFormat';
 import { getCategoryLabel } from '@/lib/categoryResolver';
-import { LEDGER_COLUMNS, CREDIT_LINE } from '@/lib/reportColumns';
+import { LEDGER_COLUMNS, CREDIT_LINE, KPI_CARDS } from '@/lib/reportColumns';
 import { CsvDelimiter, DELIMITER_LABELS } from '@/lib/reportPrefs';
 import { buildReportCsv, buildReportJson } from '@/lib/reportCsvBuilder';
 import { Transaction } from '@/types';
@@ -110,27 +110,38 @@ export function ReportPreviewDialog({
   // For visual ledger preview (PDF/Excel) — flex basis mapped from column widths
   const totalPdfWidth = LEDGER_COLUMNS.reduce((s, c) => s + c.pdfWidth, 0);
 
-  const rows = sample.map((t, i) => {
-    const credit = t.type === 'income' ? t.amount : 0;
-    const debit = t.type === 'expense' ? t.amount : 0;
-    const bal = sample
-      .slice(0, i + 1)
-      .reduce((s, x) => s + (x.type === 'income' ? x.amount : -x.amount), 0);
-    return {
-      id: t.id,
-      date: format(new Date(t.date), 'dd MMM yyyy'),
-      type: t.type === 'income' ? 'Credit' : 'Debit',
-      category: getCategoryLabel(t.category),
-      description: t.description,
-      credit: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : '—',
-      debit: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : '—',
-      balance: formatSafeAmount(bal, currency.symbol, currency.code),
-      fromTo: (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
-      isIncome: t.type === 'income',
-    };
-  });
+  const buildRows = (withSymbol: boolean) =>
+    sample.map((t, i) => {
+      const credit = t.type === 'income' ? t.amount : 0;
+      const debit = t.type === 'expense' ? t.amount : 0;
+      const bal = sample
+        .slice(0, i + 1)
+        .reduce((s, x) => s + (x.type === 'income' ? x.amount : -x.amount), 0);
+      const money = (n: number) =>
+        withSymbol
+          ? formatSafeAmount(n, currency.symbol, currency.code)
+          : formatSafeAmount(n, '', '');
+      return {
+        id: t.id,
+        date: format(new Date(t.date), 'dd MMM yyyy'),
+        type: t.type === 'income' ? 'Credit' : 'Debit',
+        category: getCategoryLabel(t.category),
+        description: t.description,
+        credit: credit > 0 ? money(credit) : '—',
+        debit: debit > 0 ? money(debit) : '—',
+        balance: money(bal),
+        fromTo: (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
+        isIncome: t.type === 'income',
+      };
+    });
 
-  const renderLedger = (accent: string) => (
+  const renderLedger = (accent: string, withSymbol: boolean) => {
+    const rows = buildRows(withSymbol);
+    const headerFor = (c: (typeof LEDGER_COLUMNS)[number]) =>
+      !withSymbol && (c.key === 'credit' || c.key === 'debit' || c.key === 'balance')
+        ? `${c.header} (${currency.code})`
+        : c.header;
+    return (
     <div className="space-y-2">
       {/* Mobile: stacked cards — no horizontal scrolling */}
       <div className="sm:hidden space-y-2">
@@ -177,7 +188,7 @@ export function ReportPreviewDialog({
                   className="px-2 py-2 font-semibold text-[10px] uppercase tracking-wide"
                   style={{ textAlign: c.align }}
                 >
-                  {c.header}
+                  {headerFor(c)}
                 </th>
               ))}
             </tr>
@@ -218,23 +229,31 @@ export function ReportPreviewDialog({
         </table>
       </div>
     </div>
-  );
+    );
+  };
 
 
   const SummaryCards = () => (
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
-      {[
-        { label: 'Total Income', v: summary.income, tone: 'text-income' },
-        { label: 'Total Expenses', v: summary.expenses, tone: 'text-expense' },
-        { label: 'Net Balance', v: summary.balance, tone: summary.balance >= 0 ? 'text-income' : 'text-expense' },
-      ].map((c) => (
-        <div key={c.label} className="rounded-lg border border-white/10 p-2 sm:p-3 min-w-0">
-          <p className="text-[10px] uppercase text-muted-foreground">{c.label}</p>
-          <p className={`text-[11px] sm:text-sm font-bold mt-1 break-words ${c.tone}`}>
-            {formatSafeAmount(c.v, currency.symbol, currency.code)}
-          </p>
-        </div>
-      ))}
+      {KPI_CARDS.map((c) => {
+        const v = summary[c.key];
+        const tone =
+          c.key === 'income'
+            ? 'text-income'
+            : c.key === 'expenses'
+            ? 'text-expense'
+            : v >= 0
+            ? 'text-income'
+            : 'text-expense';
+        return (
+          <div key={c.key} className="rounded-lg border border-white/10 p-2 sm:p-3 min-w-0">
+            <p className="text-[10px] uppercase text-muted-foreground">{c.label}</p>
+            <p className={`text-[11px] sm:text-sm font-bold mt-1 break-words ${tone}`}>
+              {formatSafeAmount(v, currency.symbol, currency.code)}
+            </p>
+          </div>
+        );
+      })}
     </div>
   );
 
@@ -267,7 +286,7 @@ export function ReportPreviewDialog({
               <div className="p-4 space-y-3 bg-background">
                 <InfoBlock user={user} currency={currency} period={period} />
                 <SummaryCards />
-                {renderLedger('bg-emerald-800')}
+                {renderLedger('bg-emerald-800', false)}
                 <FooterCredit />
               </div>
             </div>
@@ -283,7 +302,7 @@ export function ReportPreviewDialog({
               <div className="p-4 space-y-3 bg-background">
                 <InfoBlock user={user} currency={currency} period={period} />
                 <SummaryCards />
-                {renderLedger('bg-emerald-900')}
+                {renderLedger('bg-emerald-900', true)}
                 <FooterCredit />
               </div>
             </div>

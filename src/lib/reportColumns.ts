@@ -35,5 +35,15 @@ export const LEDGER_COLUMNS_CSV: LedgerColumn[] = [
   { key: 'remarks', header: 'Remarks', pdfWidth: 0, xlsxWidth: 26, align: 'left' },
 ];
 
+// KPI cards — shared by the preview cards, PDF cards and the Excel Summary tab
+// so headers match exactly for every export range (day/month/year/custom).
+export const KPI_CARDS = [
+  { key: 'income', label: 'Total Income' },
+  { key: 'expenses', label: 'Total Expenses' },
+  { key: 'balance', label: 'Net Balance' },
+] as const;
+
+export type KpiKey = (typeof KPI_CARDS)[number]['key'];
+
 export const CREDIT_LINE =
   '© 2026 Syed Safiur Rahaman • Conceptualized & Developed with AI-Assisted Coding';
