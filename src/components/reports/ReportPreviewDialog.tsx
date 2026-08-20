@@ -110,27 +110,38 @@ export function ReportPreviewDialog({
   // For visual ledger preview (PDF/Excel) — flex basis mapped from column widths
   const totalPdfWidth = LEDGER_COLUMNS.reduce((s, c) => s + c.pdfWidth, 0);
 
-  const rows = sample.map((t, i) => {
-    const credit = t.type === 'income' ? t.amount : 0;
-    const debit = t.type === 'expense' ? t.amount : 0;
-    const bal = sample
-      .slice(0, i + 1)
-      .reduce((s, x) => s + (x.type === 'income' ? x.amount : -x.amount), 0);
-    return {
-      id: t.id,
-      date: format(new Date(t.date), 'dd MMM yyyy'),
-      type: t.type === 'income' ? 'Credit' : 'Debit',
-      category: getCategoryLabel(t.category),
-      description: t.description,
-      credit: credit > 0 ? formatSafeAmount(credit, currency.symbol, currency.code) : '—',
-      debit: debit > 0 ? formatSafeAmount(debit, currency.symbol, currency.code) : '—',
-      balance: formatSafeAmount(bal, currency.symbol, currency.code),
-      fromTo: (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
-      isIncome: t.type === 'income',
-    };
-  });
+  const buildRows = (withSymbol: boolean) =>
+    sample.map((t, i) => {
+      const credit = t.type === 'income' ? t.amount : 0;
+      const debit = t.type === 'expense' ? t.amount : 0;
+      const bal = sample
+        .slice(0, i + 1)
+        .reduce((s, x) => s + (x.type === 'income' ? x.amount : -x.amount), 0);
+      const money = (n: number) =>
+        withSymbol
+          ? formatSafeAmount(n, currency.symbol, currency.code)
+          : formatSafeAmount(n, '', '');
+      return {
+        id: t.id,
+        date: format(new Date(t.date), 'dd MMM yyyy'),
+        type: t.type === 'income' ? 'Credit' : 'Debit',
+        category: getCategoryLabel(t.category),
+        description: t.description,
+        credit: credit > 0 ? money(credit) : '—',
+        debit: debit > 0 ? money(debit) : '—',
+        balance: money(bal),
+        fromTo: (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
+        isIncome: t.type === 'income',
+      };
+    });
 
-  const renderLedger = (accent: string) => (
+  const renderLedger = (accent: string, withSymbol: boolean) => {
+    const rows = buildRows(withSymbol);
+    const headerFor = (c: (typeof LEDGER_COLUMNS)[number]) =>
+      !withSymbol && (c.key === 'credit' || c.key === 'debit' || c.key === 'balance')
+        ? `${c.header} (${currency.code})`
+        : c.header;
+    return (
     <div className="space-y-2">
       {/* Mobile: stacked cards — no horizontal scrolling */}
       <div className="sm:hidden space-y-2">
@@ -177,7 +188,7 @@ export function ReportPreviewDialog({
                   className="px-2 py-2 font-semibold text-[10px] uppercase tracking-wide"
                   style={{ textAlign: c.align }}
                 >
-                  {c.header}
+                  {headerFor(c)}
                 </th>
               ))}
             </tr>
@@ -218,7 +229,8 @@ export function ReportPreviewDialog({
         </table>
       </div>
     </div>
-  );
+    );
+  };
 
 
   const SummaryCards = () => (
