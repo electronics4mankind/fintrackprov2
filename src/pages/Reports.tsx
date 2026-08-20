@@ -288,9 +288,9 @@ export default function Reports() {
       <Seo title="Financial Reports & Exports — FinTrack" description="Generate professional financial reports and export your transactions as PDF, Excel, CSV or JSON for any date range." path="/reports" noindex />
       <div className="px-4 pt-6 pb-4 space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-lg sm:text-2xl font-display font-bold shrink-0">Reports</h1>
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
             <Button
               variant="outline"
               size="sm"
@@ -313,26 +313,26 @@ export default function Reports() {
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="border-white/10 h-8 px-2 text-xs">
+                <Button variant="outline" size="sm" className="border-white/10 h-8 px-2 text-xs" data-testid="export-trigger">
                   <Download className="w-3.5 h-3.5 mr-1" />
                   Export
                 </Button>
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent className="bg-card border-white/10">
-                <DropdownMenuItem onClick={exportToExcel}>
+              <DropdownMenuContent align="end" className="bg-card border-white/10 max-w-[calc(100vw-2rem)]">
+                <DropdownMenuItem onClick={exportToExcel} disabled={isEmpty}>
                   <FileSpreadsheet className="w-4 h-4 mr-2 text-emerald-500" />
                   Export Excel (.xlsx)
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={exportToPDF}>
+                <DropdownMenuItem onClick={exportToPDF} disabled={isEmpty}>
                   <FileText className="w-4 h-4 mr-2 text-red-500" />
                   Export PDF
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={exportToCSV}>
+                <DropdownMenuItem onClick={exportToCSV} disabled={isEmpty}>
                   <FileSpreadsheet className="w-4 h-4 mr-2" />
                   Export CSV
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={exportToJSON}>
+                <DropdownMenuItem onClick={exportToJSON} disabled={isEmpty}>
                   <FileJson className="w-4 h-4 mr-2" />
                   Export JSON
                 </DropdownMenuItem>
@@ -340,6 +340,36 @@ export default function Reports() {
             </DropdownMenu>
           </div>
         </div>
+
+        {/* Empty / error states */}
+        {isEmpty && (
+          <div className="glass-card p-4 flex items-start gap-3" data-testid="reports-empty-state">
+            <Filter className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium">No transactions in this range</p>
+              <p className="text-xs text-muted-foreground break-words">
+                Nothing to report for {formatPeriod(dateRange.from, dateRange.to)}. Adjust the date range or filters — exports stay disabled until there is data.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {exportError && (
+          <div
+            className="glass-card p-4 flex items-start gap-3 border border-destructive/40"
+            data-testid="reports-export-error"
+          >
+            <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-destructive">Export failed</p>
+              <p className="text-xs text-muted-foreground break-words">{exportError}</p>
+            </div>
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setExportError(null)}>
+              Dismiss
+            </Button>
+          </div>
+        )}
+
 
         {/* Report Info Header — matches PDF/Excel layout */}
         <div className="glass-card p-4">
