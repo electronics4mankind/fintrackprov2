@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FileText, FileSpreadsheet, FileJson, Download } from 'lucide-react';
 import { formatPeriod, formatSafeAmount } from '@/lib/currencyFormat';
 import { getCategoryLabel } from '@/lib/categoryResolver';
-import { LEDGER_COLUMNS, CREDIT_LINE } from '@/lib/reportColumns';
+import { LEDGER_COLUMNS, CREDIT_LINE, KPI_CARDS } from '@/lib/reportColumns';
 import { CsvDelimiter, DELIMITER_LABELS } from '@/lib/reportPrefs';
 import { buildReportCsv, buildReportJson } from '@/lib/reportCsvBuilder';
 import { Transaction } from '@/types';
@@ -286,7 +286,7 @@ export function ReportPreviewDialog({
               <div className="p-4 space-y-3 bg-background">
                 <InfoBlock user={user} currency={currency} period={period} />
                 <SummaryCards />
-                {renderLedger('bg-emerald-800')}
+                {renderLedger('bg-emerald-800', false)}
                 <FooterCredit />
               </div>
             </div>
@@ -302,7 +302,7 @@ export function ReportPreviewDialog({
               <div className="p-4 space-y-3 bg-background">
                 <InfoBlock user={user} currency={currency} period={period} />
                 <SummaryCards />
-                {renderLedger('bg-emerald-900')}
+                {renderLedger('bg-emerald-900', true)}
                 <FooterCredit />
               </div>
             </div>
