@@ -338,16 +338,16 @@ export function buildComprehensiveReportPdf({
       t.type === 'income' ? 'Credit' : 'Debit',
       (CATEGORY_INFO[t.category] || CATEGORY_INFO.other).label,
       t.description,
-      credit > 0 ? fmtAmt(credit, symbol) : '—',
-      debit > 0 ? fmtAmt(debit, symbol) : '—',
-      fmtAmt(runningBalance, symbol),
+      credit > 0 ? fmtAmt(credit, '') : '—',
+      debit > 0 ? fmtAmt(debit, '') : '—',
+      fmtAmt(runningBalance, ''),
       (t.type === 'income' ? t.creditFrom : t.debitTo) || '—',
     ];
   });
 
   autoTable(doc, {
     startY: cursorY,
-    head: [['Date', 'Type', 'Category', 'Description', 'Credit', 'Debit', 'Balance', 'From / To']],
+    head: [['Date', 'Type', 'Category', 'Description', `Credit (${currency.code})`, `Debit (${currency.code})`, `Balance (${currency.code})`, 'From / To']],
     body: transactionRows.length
       ? transactionRows
       : [['—', '—', '—', 'No transactions in this period', '—', '—', '—', '—']],
