@@ -44,19 +44,14 @@ const BRAND = {
 
 const APP_NAME = 'FinTrack';
 
-// jsPDF's built-in helvetica uses WinAnsi encoding and cannot render many
-// currency glyphs (₹, ₨, ৳, ₦, etc.) — they show up as "¹" or blank boxes.
-// Fall back to the ISO code prefix for those, keep the symbol for ASCII-safe ones.
-const WINANSI_SAFE = /^[\x20-\x7E€£¥¢]+$/;
-const safeSymbol = (symbol: string, code: string) =>
-  WINANSI_SAFE.test(symbol) ? symbol : `${code} `;
-
-const fmtAmt = (n: number, symbol: string) => {
+// Amounts are printed as plain numbers with the currency code placed in
+// column headers / card labels (jsPDF helvetica can't render many glyphs).
+const fmtAmt = (n: number, _symbol: string) => {
   const abs = Math.abs(n).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return n < 0 ? `-${symbol}${abs}` : `${symbol}${abs}`;
+  return n < 0 ? `-${abs}` : abs;
 };
 
 function drawWatermark(doc: jsPDF) {
