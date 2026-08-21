@@ -144,7 +144,8 @@ function drawSummaryCards(
   doc: jsPDF,
   y: number,
   summary: ReportSummary,
-  symbol: string
+  symbol: string,
+  currencyCode: string
 ) {
   const pageWidth = doc.internal.pageSize.getWidth();
   const gap = 12;
@@ -181,7 +182,7 @@ function drawSummaryCards(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(...BRAND.mute);
-    doc.text(it.label.toUpperCase(), x + 14, y + 20);
+    doc.text(`${it.label.toUpperCase()} (${currencyCode})`, x + 14, y + 20);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
@@ -245,7 +246,9 @@ export function buildComprehensiveReportPdf({
   transactions,
   formatAmount: _formatAmount,
 }: BuildComprehensiveReportPdfParams): Blob {
-  const symbol = safeSymbol(currency.symbol, currency.code);
+  // Amounts are printed as plain numbers; the currency code lives in the
+  // card labels and column headers instead of repeating on every value.
+  const symbol = '';
   const sortedTransactions = [...transactions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
@@ -256,7 +259,7 @@ export function buildComprehensiveReportPdf({
 
   let cursorY = 84;
   cursorY = drawInfoBlock(doc, cursorY, user, currency, dateRange);
-  cursorY = drawSummaryCards(doc, cursorY, summary, symbol);
+  cursorY = drawSummaryCards(doc, cursorY, summary, symbol, currency.code);
 
   // Section: Category Breakdown
   const categoryTotals = sortedTransactions.reduce<
@@ -286,7 +289,12 @@ export function buildComprehensiveReportPdf({
 
   autoTable(doc, {
     startY: cursorY,
-    head: [['Category', 'Income', 'Expense', 'Net']],
+    head: [[
+      'Category',
+      `Income (${currency.code})`,
+      `Expense (${currency.code})`,
+      `Net (${currency.code})`,
+    ]],
     body: categoryRows.length ? categoryRows : [['No data', '-', '-', '-']],
     theme: 'grid',
     margin: { left: 40, right: 40, bottom: 60 },
