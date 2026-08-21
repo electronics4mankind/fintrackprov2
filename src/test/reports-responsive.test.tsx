@@ -11,7 +11,7 @@ const transactions: Transaction[] = [
     amount: 1200,
     category: 'salary',
     description: 'Monthly salary',
-    date: new Date('2026-07-05').toISOString(),
+    date: new Date('2026-07-05'),
     creditFrom: 'Employer',
   } as Transaction,
   {
@@ -20,7 +20,7 @@ const transactions: Transaction[] = [
     amount: 300,
     category: 'food',
     description: 'Groceries',
-    date: new Date('2026-07-08').toISOString(),
+    date: new Date('2026-07-08'),
     debitTo: 'Supermarket',
   } as Transaction,
 ];
