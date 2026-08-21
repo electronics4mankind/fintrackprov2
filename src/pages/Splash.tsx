@@ -16,7 +16,8 @@ export default function Splash() {
       navigate('/dashboard', { replace: true });
       return;
     }
-    const t = setTimeout(() => navigate('/auth', { replace: true }), 15000);
+    // Splash duration reduced by 30% (15s -> 10.5s)
+    const t = setTimeout(() => navigate('/auth', { replace: true }), 10500);
     return () => clearTimeout(t);
   }, [navigate, isAuthenticated, isLoading]);
 
@@ -63,18 +64,8 @@ export default function Splash() {
         Your Personal Finance Companion
       </motion.p>
 
-      {/* Sub icon + tagline */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.1, duration: 0.6 }}
-        className="mt-10 flex flex-col items-center gap-3"
-      >
-        <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-          <Wallet className="w-6 h-6 text-emerald-500/70" strokeWidth={2} />
-        </div>
-        <p className="text-sm text-slate-400/80 tracking-wide">Track Every Penny</p>
-      </motion.div>
+
+
 
       <p className="absolute bottom-4 left-0 right-0 px-4 text-center text-[10px] leading-relaxed text-slate-500">
         © 2026 Syed Safiur Rahaman. Conceptualized &amp; Developed with AI-Assisted Coding. ❤️

@@ -199,45 +199,70 @@ export default function Reports() {
     });
   };
 
-  // Export functions — all delegate to shared builders for consistency
-  const exportToCSV = () => {
-    const csv = buildReportCsv({
-      user: { name: user?.name, email: user?.email },
-      currency: { code: currency.code, symbol: currency.symbol },
-      dateRange,
-      summary: stats,
-      transactions: filteredTransactions,
-      delimiter: csvDelimiter,
-      bom: csvBom,
-    });
-    downloadFile(csv, `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`, 'text/csv;charset=utf-8');
-  };
+  const isEmpty = filteredTransactions.length === 0;
 
-  const exportToJSON = () => {
-    const json = buildReportJson({
-      user: { name: user?.name, email: user?.email },
-      currency: { code: currency.code, symbol: currency.symbol },
-      dateRange,
-      summary: stats,
-      transactions: filteredTransactions,
-    });
-    downloadFile(json, `transactions_${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
-  };
-
-  const exportToPDF = () => {
-    const blob = buildComprehensiveReportPdf({
-      user: { name: user?.name, email: user?.email },
-      currency: { code: currency.code, symbol: currency.symbol },
-      dateRange,
-      summary: { income: stats.income, expenses: stats.expenses, balance: stats.balance },
-      transactions: filteredTransactions,
-      formatAmount,
-    });
-    downloadBlob(blob, `transactions_comprehensive_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-  };
-
-  const exportToExcel = async () => {
+  // Wraps every export so a failure surfaces as an inline state + toast
+  // instead of an unhandled error / broken-looking UI.
+  const runExport = async (label: string, fn: () => void | Promise<void>) => {
+    if (isEmpty) {
+      setExportError(`There are no transactions in the selected range to export as ${label}.`);
+      return;
+    }
     try {
+      setExportError(null);
+      await fn();
+    } catch (e) {
+      const message =
+        e instanceof Error && e.message
+          ? e.message
+          : `Could not generate the ${label} file. Please try again.`;
+      setExportError(message);
+      toast({ title: `${label} export failed`, description: message, variant: 'destructive' });
+    }
+  };
+
+  // Export functions — all delegate to shared builders for consistency
+  const exportToCSV = () =>
+    runExport('CSV', () => {
+      const csv = buildReportCsv({
+        user: { name: user?.name, email: user?.email },
+        currency: { code: currency.code, symbol: currency.symbol },
+        dateRange,
+        summary: stats,
+        transactions: filteredTransactions,
+        delimiter: csvDelimiter,
+        bom: csvBom,
+      });
+      downloadFile(csv, `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`, 'text/csv;charset=utf-8');
+    });
+
+  const exportToJSON = () =>
+    runExport('JSON', () => {
+      const json = buildReportJson({
+        user: { name: user?.name, email: user?.email },
+        currency: { code: currency.code, symbol: currency.symbol },
+        dateRange,
+        summary: stats,
+        transactions: filteredTransactions,
+      });
+      downloadFile(json, `transactions_${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
+    });
+
+  const exportToPDF = () =>
+    runExport('PDF', () => {
+      const blob = buildComprehensiveReportPdf({
+        user: { name: user?.name, email: user?.email },
+        currency: { code: currency.code, symbol: currency.symbol },
+        dateRange,
+        summary: { income: stats.income, expenses: stats.expenses, balance: stats.balance },
+        transactions: filteredTransactions,
+        formatAmount,
+      });
+      downloadBlob(blob, `transactions_comprehensive_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    });
+
+  const exportToExcel = () =>
+    runExport('Excel', async () => {
       const blob = await buildComprehensiveReportExcel({
         user: { name: user?.name, email: user?.email },
         currency: { code: currency.code, symbol: currency.symbol },
@@ -246,10 +271,8 @@ export default function Reports() {
         transactions: filteredTransactions,
       });
       downloadBlob(blob, `fintrack_report_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
-    } catch (e) {
-      toast({ title: 'Excel export failed', description: 'Please try again.', variant: 'destructive' });
-    }
-  };
+    });
+
 
 
   const downloadFile = (content: string, filename: string, type: string) => {
