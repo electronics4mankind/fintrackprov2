@@ -44,19 +44,14 @@ const BRAND = {
 
 const APP_NAME = 'FinTrack';
 
-// jsPDF's built-in helvetica uses WinAnsi encoding and cannot render many
-// currency glyphs (₹, ₨, ৳, ₦, etc.) — they show up as "¹" or blank boxes.
-// Fall back to the ISO code prefix for those, keep the symbol for ASCII-safe ones.
-const WINANSI_SAFE = /^[\x20-\x7E€£¥¢]+$/;
-const safeSymbol = (symbol: string, code: string) =>
-  WINANSI_SAFE.test(symbol) ? symbol : `${code} `;
-
-const fmtAmt = (n: number, symbol: string) => {
+// Amounts are printed as plain numbers with the currency code placed in
+// column headers / card labels (jsPDF helvetica can't render many glyphs).
+const fmtAmt = (n: number, _symbol: string) => {
   const abs = Math.abs(n).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return n < 0 ? `-${symbol}${abs}` : `${symbol}${abs}`;
+  return n < 0 ? `-${abs}` : abs;
 };
 
 function drawWatermark(doc: jsPDF) {
@@ -144,7 +139,8 @@ function drawSummaryCards(
   doc: jsPDF,
   y: number,
   summary: ReportSummary,
-  symbol: string
+  symbol: string,
+  currencyCode: string
 ) {
   const pageWidth = doc.internal.pageSize.getWidth();
   const gap = 12;
@@ -181,7 +177,7 @@ function drawSummaryCards(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(...BRAND.mute);
-    doc.text(it.label.toUpperCase(), x + 14, y + 20);
+    doc.text(`${it.label.toUpperCase()} (${currencyCode})`, x + 14, y + 20);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
@@ -245,7 +241,9 @@ export function buildComprehensiveReportPdf({
   transactions,
   formatAmount: _formatAmount,
 }: BuildComprehensiveReportPdfParams): Blob {
-  const symbol = safeSymbol(currency.symbol, currency.code);
+  // Amounts are printed as plain numbers; the currency code lives in the
+  // card labels and column headers instead of repeating on every value.
+  const symbol = '';
   const sortedTransactions = [...transactions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
@@ -256,7 +254,7 @@ export function buildComprehensiveReportPdf({
 
   let cursorY = 84;
   cursorY = drawInfoBlock(doc, cursorY, user, currency, dateRange);
-  cursorY = drawSummaryCards(doc, cursorY, summary, symbol);
+  cursorY = drawSummaryCards(doc, cursorY, summary, symbol, currency.code);
 
   // Section: Category Breakdown
   const categoryTotals = sortedTransactions.reduce<
@@ -286,7 +284,12 @@ export function buildComprehensiveReportPdf({
 
   autoTable(doc, {
     startY: cursorY,
-    head: [['Category', 'Income', 'Expense', 'Net']],
+    head: [[
+      'Category',
+      `Income (${currency.code})`,
+      `Expense (${currency.code})`,
+      `Net (${currency.code})`,
+    ]],
     body: categoryRows.length ? categoryRows : [['No data', '-', '-', '-']],
     theme: 'grid',
     margin: { left: 40, right: 40, bottom: 60 },
