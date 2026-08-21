@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { Switch } from '@/components/ui/switch';
 import { CategoryIcon } from '@/components/icons/CategoryIcon';
 import { useApp } from '@/contexts/AppContext';
+import { supabase } from '@/integrations/supabase/client';
 import { Category, CATEGORY_INFO, TransactionType, Transaction } from '@/types';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -43,10 +44,26 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
   const [date, setDate] = useState<Date>(new Date());
   const [creditFrom, setCreditFrom] = useState('');
   const [debitTo, setDebitTo] = useState('');
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [accountNames, setAccountNames] = useState<string[]>([]);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringFrequency, setRecurringFrequency] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+
+  // Load "Other Accounts" bank names as quick suggestions for Credit From / Debit To
+  useEffect(() => {
+    let active = true;
+    if (!open) return;
+    (async () => {
+      const { data } = await supabase
+        .from('other_accounts')
+        .select('bank_name')
+        .order('bank_name');
+      if (active && data) setAccountNames([...new Set(data.map((r: any) => r.bank_name))]);
+    })();
+    return () => { active = false; };
+  }, [open]);
 
   // Reactive custom categories (updated by AppContext / Manager page)
   const customCats = useSyncExternalStore(
@@ -358,13 +375,19 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
               value={type === 'income' ? creditFrom : debitTo}
               onChange={(e) => type === 'income' ? setCreditFrom(e.target.value) : setDebitTo(e.target.value)}
               className="bg-white/5 border-white/10"
+              list="other-account-names"
             />
+            {accountNames.length > 0 && (
+              <datalist id="other-account-names">
+                {accountNames.map((n) => <option key={n} value={n} />)}
+              </datalist>
+            )}
           </div>
 
           {/* Date */}
           <div className="space-y-2">
             <Label>Date & Time</Label>
-            <Popover>
+            <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
@@ -378,7 +401,10 @@ export function TransactionModal({ open, onClose, transaction }: TransactionModa
                 <Calendar
                   mode="single"
                   selected={date}
-                  onSelect={(d) => d && setDate(d)}
+                  onSelect={(d) => {
+                    if (d) setDate(d);
+                    setDatePickerOpen(false);
+                  }}
                   className="pointer-events-auto"
                 />
               </PopoverContent>
