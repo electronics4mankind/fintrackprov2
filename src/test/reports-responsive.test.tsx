@@ -44,7 +44,8 @@ const baseProps = {
 
 describe('Reports preview responsiveness', () => {
   it('renders a mobile stacked ledger and a desktop-only table (no horizontal scroll)', () => {
-    const { container } = render(<ReportPreviewDialog {...baseProps} />);
+    render(<ReportPreviewDialog {...baseProps} />);
+    const container = document.body;
 
     // Mobile stack visible below sm, table hidden below sm
     expect(container.querySelector('.sm\\:hidden')).toBeTruthy();
@@ -68,8 +69,10 @@ describe('Reports preview responsiveness', () => {
     render(<ReportPreviewDialog {...baseProps} />);
     expect(screen.getAllByText('Credit (INR)').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Debit (INR)').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('1,200.00').length).toBeGreaterThan(0);
-    expect(screen.queryByText('INR 1,200.00')).toBeNull();
+    // Ledger cells show plain amounts (the currency lives in the header)
+    const cells = Array.from(document.body.querySelectorAll('td')).map((c) => c.textContent);
+    expect(cells).toContain('1,200.00');
+    expect(cells.some((c) => c?.includes('INR'))).toBe(false);
   });
 });
 
