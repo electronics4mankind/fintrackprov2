@@ -110,6 +110,86 @@ export type Database = {
         }
         Relationships: []
       }
+      other_account_transactions: {
+        Row: {
+          account_id: string
+          amount: number
+          created_at: string
+          date: string
+          id: string
+          note: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          amount: number
+          created_at?: string
+          date?: string
+          id?: string
+          note?: string | null
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          created_at?: string
+          date?: string
+          id?: string
+          note?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "other_account_transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "other_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      other_accounts: {
+        Row: {
+          bank_name: string
+          created_at: string
+          holder_name: string
+          id: string
+          location: string | null
+          opening_balance: number
+          ownership: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bank_name: string
+          created_at?: string
+          holder_name: string
+          id?: string
+          location?: string | null
+          opening_balance?: number
+          ownership?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bank_name?: string
+          created_at?: string
+          holder_name?: string
+          id?: string
+          location?: string | null
+          opening_balance?: number
+          ownership?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       otp_codes: {
         Row: {
           created_at: string
