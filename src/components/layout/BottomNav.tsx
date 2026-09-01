@@ -21,6 +21,7 @@ import {
   Bell,
   TrendingDown,
   ShieldCheck,
+  Landmark,
   MessageSquareText,
   Tag,
 } from 'lucide-react';
@@ -255,6 +256,18 @@ export function BottomNav() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium">Emergency Fund</p>
                   <p className="text-sm text-muted-foreground">Your safety net savings</p>
+                </div>
+              </button>
+              <button
+                onClick={() => { navigate('/other-accounts'); setMenuOpen(false); }}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-accent/10 to-primary/10 hover:from-accent/20 hover:to-primary/20 text-left border border-primary/20"
+              >
+                <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
+                  <Landmark className="w-5 h-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium">Other Accounts</p>
+                  <p className="text-sm text-muted-foreground">Separate bank accounts & balances</p>
                 </div>
               </button>
               <button
