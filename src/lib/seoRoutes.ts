@@ -105,6 +105,13 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     noindex: true,
   },
   {
+    path: '/other-accounts',
+    title: 'Other Accounts — FinTrack',
+    description:
+      'Track balances, credits and debits for your other bank accounts, kept separate from your main dashboard and reports.',
+    noindex: true,
+  },
+  {
     path: '/emergency-fund',
     title: 'Emergency Fund Planner — FinTrack',
     description:

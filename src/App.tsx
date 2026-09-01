@@ -18,6 +18,8 @@ import Recurring from "./pages/Recurring";
 import Profile from "./pages/Profile";
 import SavingsGoals from "./pages/SavingsGoals";
 import EmergencyFund from "./pages/EmergencyFund";
+import OtherAccounts from "./pages/OtherAccounts";
+import OtherAccountDetail from "./pages/OtherAccountDetail";
 import ImportSMS from "./pages/ImportSMS";
 import SpendingGoals from "./pages/SpendingGoals";
 import Upcoming from "./pages/Upcoming";
@@ -62,6 +64,8 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/savings-goals" element={<SavingsGoals />} />
               <Route path="/emergency-fund" element={<EmergencyFund />} />
+              <Route path="/other-accounts" element={<OtherAccounts />} />
+              <Route path="/other-accounts/:id" element={<OtherAccountDetail />} />
               <Route path="/import-sms" element={<ImportSMS />} />
               <Route path="/spending-goals" element={<SpendingGoals />} />
               <Route path="/upcoming" element={<Upcoming />} />
