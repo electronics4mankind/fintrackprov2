@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Wallet, Mail, Lock, User, ArrowRight, Eye, EyeOff, Phone, Loader2, MailCheck } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,6 +47,7 @@ export default function Auth() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [countryCode, setCountryCode] = useState('India');
+  const [rememberMe, setRememberMe] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -71,6 +73,14 @@ export default function Auth() {
   useEffect(() => {
     if (!isLoading && isAuthenticated) navigate('/dashboard', { replace: true });
   }, [isAuthenticated, isLoading, navigate]);
+
+  useEffect(() => {
+    const savedEmail = localStorage.getItem('fintrack_remembered_email');
+    if (savedEmail) {
+      setFormData((current) => ({ ...current, email: savedEmail }));
+      setRememberMe(true);
+    }
+  }, []);
 
   useEffect(() => {
     setErrors({});
@@ -161,6 +171,8 @@ export default function Auth() {
         try {
           const result = await login(normalizedEmail, formData.password);
           if (result.success) {
+            if (rememberMe) localStorage.setItem('fintrack_remembered_email', normalizedEmail);
+            else localStorage.removeItem('fintrack_remembered_email');
             toast({ title: 'Welcome back!', description: result.message || 'Signed in.' });
             navigate('/dashboard', { replace: true });
           } else {
@@ -387,7 +399,20 @@ export default function Auth() {
           )}
 
           {mode === 'login' && (
-            <div className="text-right">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="remember-me" className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                <Checkbox
+                  id="remember-me"
+                  checked={rememberMe}
+                  onCheckedChange={(checked) => {
+                    const enabled = checked === true;
+                    setRememberMe(enabled);
+                    if (!enabled) localStorage.removeItem('fintrack_remembered_email');
+                  }}
+                  className="border-slate-600 data-[state=checked]:bg-emerald-400 data-[state=checked]:text-emerald-950"
+                />
+                Remember me
+              </label>
               <Link to="/forgot-password" className="text-sm text-emerald-400 hover:text-emerald-300 font-medium">
                 Forgot password?
               </Link>
