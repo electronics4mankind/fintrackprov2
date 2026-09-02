@@ -23,6 +23,8 @@ export default function Profile() {
     name: '',
     email: '',
     phone_number: '',
+    bank_name: '',
+    branch_name: '',
   });
 
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function Profile() {
 
     const { data } = await supabase
       .from('profiles')
-      .select('name, email, phone_number, avatar_url')
+      .select('name, email, phone_number, avatar_url, bank_name, branch_name')
       .eq('user_id', session.user.id)
       .maybeSingle();
 
@@ -45,6 +47,8 @@ export default function Profile() {
         name: data.name || '',
         email: data.email || session.user.email || '',
         phone_number: data.phone_number || '',
+        bank_name: data.bank_name || '',
+        branch_name: data.branch_name || '',
       });
       setAvatarUrl(data.avatar_url || '');
     }
@@ -97,6 +101,8 @@ export default function Profile() {
         .update({
           name: formData.name,
           phone_number: formData.phone_number,
+          bank_name: formData.bank_name.trim() || null,
+          branch_name: formData.branch_name.trim() || null,
         })
         .eq('user_id', session.user.id);
 
