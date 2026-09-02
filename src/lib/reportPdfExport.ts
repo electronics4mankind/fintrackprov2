@@ -7,6 +7,8 @@ import { KPI_CARDS } from '@/lib/reportColumns';
 interface ReportUser {
   name?: string | null;
   email?: string | null;
+  bankName?: string | null;
+  branchName?: string | null;
 }
 
 interface ReportCurrency {
