@@ -39,6 +39,7 @@ import { buildReportCsv, buildReportJson } from '@/lib/reportCsvBuilder';
 import { getCategoryLabel } from '@/lib/categoryResolver';
 import { loadReportPrefs, saveReportPrefs, type CsvDelimiter, type DatePreset, type SortField, type SortOrder } from '@/lib/reportPrefs';
 import { Eye } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 const COLORS = ['#22c55e', '#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
 
@@ -71,6 +72,26 @@ export default function Reports() {
   const [showModal, setShowModal] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [bankInfo, setBankInfo] = useState<{ bankName: string | null; branchName: string | null }>({
+    bankName: null,
+    branchName: null,
+  });
+
+  // Bank / branch shown in the PDF header
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return;
+      const { data } = await supabase
+        .from('profiles')
+        .select('bank_name, branch_name')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+      if (active && data) setBankInfo({ bankName: data.bank_name, branchName: data.branch_name });
+    })();
+    return () => { active = false; };
+  }, []);
 
   // Persist prefs on change
   useEffect(() => {
@@ -251,7 +272,7 @@ export default function Reports() {
   const exportToPDF = () =>
     runExport('PDF', () => {
       const blob = buildComprehensiveReportPdf({
-        user: { name: user?.name, email: user?.email },
+        user: { name: user?.name, email: user?.email, ...bankInfo },
         currency: { code: currency.code, symbol: currency.symbol },
         dateRange,
         summary: { income: stats.income, expenses: stats.expenses, balance: stats.balance },
