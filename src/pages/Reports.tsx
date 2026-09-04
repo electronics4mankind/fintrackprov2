@@ -695,7 +695,7 @@ export default function Reports() {
       <ReportPreviewDialog
         open={showPreview}
         onClose={() => setShowPreview(false)}
-        user={{ name: user?.name, email: user?.email }}
+        user={{ name: user?.name, email: user?.email, ...bankInfo }}
         currency={{ code: currency.code, symbol: currency.symbol }}
         dateRange={dateRange}
         summary={stats}

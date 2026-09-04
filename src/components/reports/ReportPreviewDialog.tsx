@@ -17,7 +17,7 @@ import { format } from 'date-fns';
 interface Props {
   open: boolean;
   onClose: () => void;
-  user: { name?: string | null; email?: string | null };
+  user: { name?: string | null; email?: string | null; bankName?: string | null; branchName?: string | null };
   currency: { code: string; symbol: string };
   dateRange: { from: Date; to: Date };
   summary: { income: number; expenses: number; balance: number };
@@ -36,7 +36,7 @@ const InfoBlock = ({
   currency,
   period,
 }: {
-  user: { name?: string | null; email?: string | null };
+  user: { name?: string | null; email?: string | null; bankName?: string | null; branchName?: string | null };
   currency: { code: string };
   period: string;
 }) => (
@@ -46,7 +46,9 @@ const InfoBlock = ({
         ['Account Holder', user.name || 'N/A'],
         ['Currency', `- ${currency.code}`],
         ['Email', user.email || 'N/A'],
+        ['Bank', user.bankName || 'N/A'],
         ['Period', period],
+        ['Branch', user.branchName || 'N/A'],
       ].map(([label, value]) => (
         <div key={label} className="flex items-baseline gap-2 min-w-0">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
