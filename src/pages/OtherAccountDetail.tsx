@@ -29,6 +29,7 @@ import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { fetchLinkedMainTransactions, linkedEntriesForAccount } from '@/lib/otherAccountsLink';
 
 interface AccountTxn {
   id: string;
@@ -36,6 +37,7 @@ interface AccountTxn {
   amount: number;
   note: string | null;
   date: string;
+  linked?: boolean;
 }
 
 interface AccountInfo {
@@ -69,15 +71,17 @@ export default function OtherAccountDetail() {
   const load = async () => {
     if (!session?.user || !id) return;
     setLoading(true);
-    const [{ data: acc }, { data: rows }] = await Promise.all([
+    const [{ data: acc }, { data: rows }, mainTxns] = await Promise.all([
       supabase.from('other_accounts').select('*').eq('id', id).maybeSingle(),
       supabase
         .from('other_account_transactions')
         .select('*')
         .eq('account_id', id)
         .order('date', { ascending: false }),
+      fetchLinkedMainTransactions(session.user.id),
     ]);
 
+    const bankName = acc?.bank_name || '';
     if (acc) {
       setAccount({
         id: acc.id,
@@ -88,14 +92,25 @@ export default function OtherAccountDetail() {
         opening_balance: Number(acc.opening_balance || 0),
       });
     }
+    const manual: AccountTxn[] = (rows || []).map((t: any) => ({
+      id: t.id,
+      type: t.type === 'debit' ? 'debit' : 'credit',
+      amount: Number(t.amount),
+      note: t.note,
+      date: t.date,
+    }));
+    const linked: AccountTxn[] = linkedEntriesForAccount(mainTxns, bankName).map((e) => ({
+      id: e.id,
+      type: e.type,
+      amount: e.amount,
+      note: e.note,
+      date: e.date,
+      linked: true,
+    }));
     setTxns(
-      (rows || []).map((t: any) => ({
-        id: t.id,
-        type: t.type === 'debit' ? 'debit' : 'credit',
-        amount: Number(t.amount),
-        note: t.note,
-        date: t.date,
-      }))
+      [...manual, ...linked].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      )
     );
     setLoading(false);
   };
@@ -254,6 +269,11 @@ export default function OtherAccountDetail() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-medium truncate">{t.note || (t.type === 'credit' ? 'Credit' : 'Debit')}</p>
+                        {t.linked && (
+                          <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-primary/15 text-primary">
+                            Linked to main account
+                          </span>
+                        )}
                         <p className="text-xs text-muted-foreground">
                           {format(new Date(t.date), 'dd MMM yyyy, h:mm a')}
                         </p>
@@ -267,15 +287,17 @@ export default function OtherAccountDetail() {
                         {t.type === 'credit' ? '+' : '-'}
                         {formatAmount(t.amount)}
                       </p>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive"
-                        aria-label="Delete entry"
-                        onClick={() => handleDelete(t.id)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      {!t.linked && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive"
+                          aria-label="Delete entry"
+                          onClick={() => handleDelete(t.id)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   ))}
                 </div>
