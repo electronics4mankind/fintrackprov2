@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { User, Mail, Phone, Save, ArrowLeft, Camera, Loader2 } from 'lucide-react';
+import { User, Mail, Phone, Save, ArrowLeft, Camera, Loader2, Landmark, MapPin } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -225,6 +225,36 @@ export default function Profile() {
               />
             </div>
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="bank">Bank Name (Main Account)</Label>
+            <div className="relative">
+              <Landmark className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                id="bank"
+                value={formData.bank_name}
+                onChange={(e) => setFormData({ ...formData, bank_name: e.target.value })}
+                className="pl-10 bg-white/5 border-white/10"
+                placeholder="e.g. State Bank of India"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="branch">Branch Name</Label>
+            <div className="relative">
+              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                id="branch"
+                value={formData.branch_name}
+                onChange={(e) => setFormData({ ...formData, branch_name: e.target.value })}
+                className="pl-10 bg-white/5 border-white/10"
+                placeholder="e.g. Park Street Branch"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">Shown on your PDF reports</p>
+          </div>
+
 
           <Button
             onClick={handleSave}

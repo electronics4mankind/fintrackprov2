@@ -12,6 +12,7 @@ import {
   Pencil,
   ChevronRight,
   Landmark,
+  FileText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,6 +46,8 @@ import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { goBackToMore } from '@/lib/navigation';
+import { buildOtherAccountsReportPdf } from '@/lib/otherAccountsPdfExport';
+import { fetchLinkedMainTransactions, linkedEntriesForAccount } from '@/lib/otherAccountsLink';
 
 export interface OtherAccount {
   id: string;
@@ -72,7 +75,7 @@ const emptyForm: AccountForm = {
 };
 
 export default function OtherAccounts() {
-  const { session, formatAmount } = useApp();
+  const { session, formatAmount, user, currency } = useApp();
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState<OtherAccount[]>([]);
   const [balances, setBalances] = useState<Record<string, number>>({});
@@ -81,6 +84,7 @@ export default function OtherAccounts() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState<AccountForm>(emptyForm);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     if (session?.user) load();
@@ -90,7 +94,7 @@ export default function OtherAccounts() {
   const load = async () => {
     if (!session?.user) return;
     setLoading(true);
-    const [{ data: accs }, { data: txns }] = await Promise.all([
+    const [{ data: accs }, { data: txns }, mainTxns] = await Promise.all([
       supabase
         .from('other_accounts')
         .select('*')
@@ -100,6 +104,7 @@ export default function OtherAccounts() {
         .from('other_account_transactions')
         .select('account_id, type, amount')
         .eq('user_id', session.user.id),
+      fetchLinkedMainTransactions(session.user.id),
     ]);
 
     const list: OtherAccount[] = (accs || []).map((a: any) => ({
@@ -116,6 +121,11 @@ export default function OtherAccounts() {
     (txns || []).forEach((t: any) => {
       const delta = t.type === 'credit' ? Number(t.amount) : -Number(t.amount);
       map[t.account_id] = (map[t.account_id] ?? 0) + delta;
+    });
+    list.forEach((a) => {
+      linkedEntriesForAccount(mainTxns, a.bank_name).forEach((e) => {
+        map[a.id] = (map[a.id] ?? 0) + (e.type === 'credit' ? e.amount : -e.amount);
+      });
     });
 
     setAccounts(list);
@@ -182,6 +192,69 @@ export default function OtherAccounts() {
     load();
   };
 
+  const handleExportPdf = async () => {
+    if (!session?.user) return;
+    if (accounts.length === 0) {
+      toast({ title: 'Nothing to export', description: 'Add an account first.', variant: 'destructive' });
+      return;
+    }
+    setExporting(true);
+    try {
+      const [{ data: rows }, mainTxns] = await Promise.all([
+        supabase
+          .from('other_account_transactions')
+          .select('account_id, type, amount, note, date')
+          .eq('user_id', session.user.id),
+        fetchLinkedMainTransactions(session.user.id),
+      ]);
+
+      const items = accounts.map((a) => ({
+        bank_name: a.bank_name,
+        holder_name: a.holder_name,
+        ownership: a.ownership,
+        location: a.location,
+        opening_balance: a.opening_balance,
+        entries: [
+          ...(rows || [])
+            .filter((t: any) => t.account_id === a.id)
+            .map((t: any) => ({
+              type: (t.type === 'debit' ? 'debit' : 'credit') as 'credit' | 'debit',
+              amount: Number(t.amount),
+              note: t.note,
+              date: t.date,
+            })),
+          ...linkedEntriesForAccount(mainTxns, a.bank_name).map((e) => ({
+            type: e.type,
+            amount: e.amount,
+            note: e.note,
+            date: e.date,
+            linked: true,
+          })),
+        ],
+      }));
+
+      const blob = buildOtherAccountsReportPdf({
+        user: { name: user?.name, email: user?.email },
+        currency: { code: currency.code, symbol: currency.symbol },
+        accounts: items,
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `other_accounts_report_${new Date().toISOString().slice(0, 10)}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      toast({ title: 'Report downloaded', description: 'All other accounts are included.' });
+    } catch (err: any) {
+      toast({ title: 'Export failed', description: err?.message || 'Try again.', variant: 'destructive' });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!deleteId) return;
     const { error } = await supabase.from('other_accounts').delete().eq('id', deleteId);
@@ -231,9 +304,20 @@ export default function OtherAccounts() {
           </div>
         </motion.div>
 
-        <Button onClick={openAdd} className="w-full">
-          <Plus className="w-4 h-4 mr-2" /> Add Account
-        </Button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Button onClick={openAdd} className="w-full">
+            <Plus className="w-4 h-4 mr-2" /> Add Account
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={handleExportPdf}
+            disabled={exporting || accounts.length === 0}
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            {exporting ? 'Preparing…' : 'Export PDF Report'}
+          </Button>
+        </div>
 
         {/* List */}
         {loading ? (
