@@ -198,7 +198,7 @@ function drawInfoBlock(
   dateRange: { from: Date; to: Date }
 ) {
   const pageWidth = doc.internal.pageSize.getWidth();
-  const h = 56;
+  const h = 78;
   doc.setFillColor(...BRAND.soft);
   doc.setDrawColor(...BRAND.border);
   doc.roundedRect(40, y, pageWidth - 80, h, 6, 6, 'FD');
@@ -210,9 +210,14 @@ function drawInfoBlock(
     ],
     [
       { label: 'Email', value: user.email || 'N/A' },
+      { label: 'Bank', value: user.bankName || 'N/A' },
+    ],
+    [
       { label: 'Period', value: `${format(dateRange.from, 'dd MMM yyyy')} — ${format(dateRange.to, 'dd MMM yyyy')}` },
+      { label: 'Branch', value: user.branchName || 'N/A' },
     ],
   ];
+
 
   const colW = (pageWidth - 80) / 2;
   rows.forEach((row, ri) => {
