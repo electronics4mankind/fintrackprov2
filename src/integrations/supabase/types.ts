@@ -232,12 +232,16 @@ export type Database = {
           currency_code: string | null
           email: string | null
           email_budget_alerts: boolean | null
+          email_emergency_fund_alerts: boolean
           email_monthly_report: boolean | null
           email_recurring_reminder: boolean | null
+          email_spending_limit_alerts: boolean
           email_weekly_summary: boolean | null
+          emergency_fund_threshold: number | null
           id: string
           name: string | null
           phone_number: string | null
+          spending_limit_amount: number | null
           updated_at: string
           user_id: string
         }
@@ -249,12 +253,16 @@ export type Database = {
           currency_code?: string | null
           email?: string | null
           email_budget_alerts?: boolean | null
+          email_emergency_fund_alerts?: boolean
           email_monthly_report?: boolean | null
           email_recurring_reminder?: boolean | null
+          email_spending_limit_alerts?: boolean
           email_weekly_summary?: boolean | null
+          emergency_fund_threshold?: number | null
           id?: string
           name?: string | null
           phone_number?: string | null
+          spending_limit_amount?: number | null
           updated_at?: string
           user_id: string
         }
@@ -266,12 +274,16 @@ export type Database = {
           currency_code?: string | null
           email?: string | null
           email_budget_alerts?: boolean | null
+          email_emergency_fund_alerts?: boolean
           email_monthly_report?: boolean | null
           email_recurring_reminder?: boolean | null
+          email_spending_limit_alerts?: boolean
           email_weekly_summary?: boolean | null
+          emergency_fund_threshold?: number | null
           id?: string
           name?: string | null
           phone_number?: string | null
+          spending_limit_amount?: number | null
           updated_at?: string
           user_id?: string
         }
