@@ -94,6 +94,9 @@ export default function Dashboard() {
     return { income, expenses, balance, savingsRate };
   }, [transactions]);
 
+  // Main balance plus every Other Account balance, kept in sync
+  const combinedBalance = monthlyStats.balance + otherAccountsTotal;
+
   // Recent transactions (last 5)
   const recentTransactions = useMemo(() => {
     return [...transactions]
