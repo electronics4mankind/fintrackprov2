@@ -22,7 +22,10 @@ import { SpendingTrendsChart } from '@/components/charts/SpendingTrendsChart';
 import { CategoryBreakdownChart } from '@/components/charts/CategoryBreakdownChart';
 import { MonthlyComparisonChart } from '@/components/charts/MonthlyComparisonChart';
 import { UpcomingRecurringWidget } from '@/components/dashboard/UpcomingRecurringWidget';
+import { OtherAccountsWidget } from '@/components/dashboard/OtherAccountsWidget';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
+import { useThresholdAlerts } from '@/hooks/useThresholdAlerts';
+import { useOtherAccounts } from '@/hooks/useOtherAccounts';
 import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Transaction } from '@/types';
@@ -61,6 +64,12 @@ export default function Dashboard() {
   
   // Initialize hooks for budget alerts
   useBudgetAlerts();
+  // Optional spending-limit / emergency-fund email alerts (opt-in from Settings)
+  useThresholdAlerts();
+
+  // Other Accounts balances, synced into the main balance and reports
+  const { rows: otherAccountRows, total: otherAccountsTotal, loading: otherAccountsLoading, reload: reloadOtherAccounts } = useOtherAccounts(session?.user?.id);
+  const combinedBalance = monthlyStats.balance + otherAccountsTotal;
 
   // Calculate stats for current month
   const monthlyStats = useMemo(() => {
