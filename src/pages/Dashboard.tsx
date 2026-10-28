@@ -22,7 +22,10 @@ import { SpendingTrendsChart } from '@/components/charts/SpendingTrendsChart';
 import { CategoryBreakdownChart } from '@/components/charts/CategoryBreakdownChart';
 import { MonthlyComparisonChart } from '@/components/charts/MonthlyComparisonChart';
 import { UpcomingRecurringWidget } from '@/components/dashboard/UpcomingRecurringWidget';
+import { OtherAccountsWidget } from '@/components/dashboard/OtherAccountsWidget';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
+import { useThresholdAlerts } from '@/hooks/useThresholdAlerts';
+import { useOtherAccounts } from '@/hooks/useOtherAccounts';
 import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Transaction } from '@/types';
@@ -61,6 +64,11 @@ export default function Dashboard() {
   
   // Initialize hooks for budget alerts
   useBudgetAlerts();
+  // Optional spending-limit / emergency-fund email alerts (opt-in from Settings)
+  useThresholdAlerts();
+
+  // Other Accounts balances, synced into the main balance and reports
+  const { rows: otherAccountRows, total: otherAccountsTotal, loading: otherAccountsLoading, reload: reloadOtherAccounts } = useOtherAccounts(session?.user?.id);
 
   // Calculate stats for current month
   const monthlyStats = useMemo(() => {
@@ -85,6 +93,9 @@ export default function Dashboard() {
 
     return { income, expenses, balance, savingsRate };
   }, [transactions]);
+
+  // Main balance plus every Other Account balance, kept in sync
+  const combinedBalance = monthlyStats.balance + otherAccountsTotal;
 
   // Recent transactions (last 5)
   const recentTransactions = useMemo(() => {
@@ -150,9 +161,15 @@ export default function Dashboard() {
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl" />
           <div className="relative z-10">
             <p className="text-muted-foreground text-sm mb-1">Current Balance</p>
-            <h2 className="text-4xl font-display font-bold mb-4">
-              {formatAmount(monthlyStats.balance)}
+            <h2 className="text-4xl font-display font-bold mb-1">
+              {formatAmount(combinedBalance)}
             </h2>
+            {!otherAccountsLoading && otherAccountRows.length > 0 && (
+              <p className="text-xs text-muted-foreground mb-3">
+                Main {formatAmount(monthlyStats.balance)} · Other accounts {formatAmount(otherAccountsTotal)}
+              </p>
+            )}
+            {(!otherAccountsLoading && otherAccountRows.length === 0) && <div className="mb-3" />}
             <div className="flex gap-4">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full bg-income/20 flex items-center justify-center">
@@ -211,6 +228,9 @@ export default function Dashboard() {
 
         {/* Upcoming Recurring Transactions Widget */}
         <UpcomingRecurringWidget />
+
+        {/* Other Accounts panel — balances stay in sync with the main balance */}
+        <OtherAccountsWidget rows={otherAccountRows} loading={otherAccountsLoading} reload={reloadOtherAccounts} />
 
         {/* Spending Trends Chart */}
         <SpendingTrendsChart />
