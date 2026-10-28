@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Mail, MailCheck, Loader2, Send, Calendar, FileText } from 'lucide-react';
+import { Mail, MailCheck, Loader2, Send, Calendar, FileText, TrendingDown, ShieldAlert } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from '@/hooks/use-toast';
@@ -18,6 +19,10 @@ export function EmailNotificationSettings() {
   const [emailBudgetAlerts, setEmailBudgetAlerts] = useState(false);
   const [emailMonthlyReport, setEmailMonthlyReport] = useState(false);
   const [emailRecurringReminder, setEmailRecurringReminder] = useState(false);
+  const [emailSpendingLimitAlerts, setEmailSpendingLimitAlerts] = useState(false);
+  const [spendingLimitAmount, setSpendingLimitAmount] = useState('');
+  const [emailEmergencyFundAlerts, setEmailEmergencyFundAlerts] = useState(false);
+  const [emergencyFundThreshold, setEmergencyFundThreshold] = useState('');
   const [profileData, setProfileData] = useState<{ name: string; email: string } | null>(null);
 
   useEffect(() => {
