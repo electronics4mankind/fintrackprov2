@@ -69,7 +69,6 @@ export default function Dashboard() {
 
   // Other Accounts balances, synced into the main balance and reports
   const { rows: otherAccountRows, total: otherAccountsTotal, loading: otherAccountsLoading, reload: reloadOtherAccounts } = useOtherAccounts(session?.user?.id);
-  const combinedBalance = monthlyStats.balance + otherAccountsTotal;
 
   // Calculate stats for current month
   const monthlyStats = useMemo(() => {
