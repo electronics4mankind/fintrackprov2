@@ -30,7 +30,7 @@ export function EmailNotificationSettings() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('email_weekly_summary, email_budget_alerts, email_monthly_report, email_recurring_reminder, name, email')
+        .select('email_weekly_summary, email_budget_alerts, email_monthly_report, email_recurring_reminder, email_spending_limit_alerts, spending_limit_amount, email_emergency_fund_alerts, emergency_fund_threshold, name, email')
         .eq('user_id', user?.id)
         .single();
 
@@ -40,6 +40,10 @@ export function EmailNotificationSettings() {
       setEmailBudgetAlerts(data?.email_budget_alerts ?? false);
       setEmailMonthlyReport(data?.email_monthly_report ?? false);
       setEmailRecurringReminder(data?.email_recurring_reminder ?? false);
+      setEmailSpendingLimitAlerts(data?.email_spending_limit_alerts ?? false);
+      setSpendingLimitAmount(data?.spending_limit_amount != null ? String(data.spending_limit_amount) : '');
+      setEmailEmergencyFundAlerts(data?.email_emergency_fund_alerts ?? false);
+      setEmergencyFundThreshold(data?.emergency_fund_threshold != null ? String(data.emergency_fund_threshold) : '');
       setProfileData({ name: data?.name || '', email: data?.email || '' });
     } catch (error) {
       console.error('Error fetching email preferences:', error);
