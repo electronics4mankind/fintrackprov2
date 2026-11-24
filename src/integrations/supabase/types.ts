@@ -110,6 +110,48 @@ export type Database = {
         }
         Relationships: []
       }
+      investment_holdings: {
+        Row: {
+          category: string
+          created_at: string
+          current_value: number
+          id: string
+          invested_amount: number
+          monthly_contribution: number
+          name: string
+          notes: string | null
+          started_on: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          current_value?: number
+          id?: string
+          invested_amount?: number
+          monthly_contribution?: number
+          name: string
+          notes?: string | null
+          started_on?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          current_value?: number
+          id?: string
+          invested_amount?: number
+          monthly_contribution?: number
+          name?: string
+          notes?: string | null
+          started_on?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       other_account_transactions: {
         Row: {
           account_id: string
