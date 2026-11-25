@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
-import { corsHeaders, requireCronSecret } from "../_shared/auth.ts";
+import { corsHeaders, getConfirmedAuthEmail, requireCronSecret } from "../_shared/auth.ts";
 
 
 const COLORS = [
@@ -67,7 +67,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Get all users who opted in for monthly reports
     const { data: profiles, error: profilesError } = await supabase
       .from('profiles')
-      .select('user_id, name, email, currency_code, email_monthly_report')
+      .select('user_id, name, currency_code, email_monthly_report')
       .eq('email_monthly_report', true);
 
     if (profilesError) throw profilesError;
@@ -90,9 +90,15 @@ const handler = async (req: Request): Promise<Response> => {
     let errorCount = 0;
 
     for (const profile of profiles) {
-      if (!profile.email) continue;
-
       try {
+        const { data: authUserData, error: authUserError } = await supabase.auth.admin
+          .getUserById(profile.user_id);
+        const recipientEmail = getConfirmedAuthEmail(authUserData.user);
+        if (authUserError || !recipientEmail) {
+          console.warn('Skipping monthly report for an account without a confirmed email.');
+          continue;
+        }
+
         // Fetch user's transactions for last month
         const { data: transactions, error: txError } = await supabase
           .from('transactions')
@@ -211,7 +217,7 @@ const handler = async (req: Request): Promise<Response> => {
           },
           body: JSON.stringify({
             from: 'FinTrack <onboarding@resend.dev>',
-            to: [profile.email],
+            to: [recipientEmail],
             subject: `📊 Your ${monthName} ${year} Financial Report`,
             html: emailHtml,
           }),
@@ -222,9 +228,9 @@ const handler = async (req: Request): Promise<Response> => {
         }
 
         successCount++;
-        console.log(`Monthly report sent to ${profile.email}`);
-      } catch (userError) {
-        console.error(`Error sending report to ${profile.email}:`, userError);
+        console.log('Monthly report sent successfully.');
+      } catch {
+        console.error('Monthly report delivery failed for one account.');
         errorCount++;
       }
     }

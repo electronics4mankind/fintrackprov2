@@ -16,8 +16,16 @@ export function jsonResponse(body: unknown, status = 200): Response {
 export interface CallerProfile {
   userId: string;
   email: string;
+  authEmail: string | null;
   name: string | null;
   currencyCode: string | null;
+}
+
+export function getConfirmedAuthEmail(
+  user: { email?: string | null; email_confirmed_at?: string | null } | null | undefined,
+): string | null {
+  const email = user?.email?.trim();
+  return email && user?.email_confirmed_at ? email : null;
 }
 
 /**
@@ -44,6 +52,12 @@ export async function requireCallerProfile(
     return { error: jsonResponse({ error: "Unauthorized" }, 401) };
   }
 
+  const { data: authUserData, error: authUserError } = await authClient.auth.getUser(token);
+  if (authUserError || authUserData.user?.id !== userId) {
+    return { error: jsonResponse({ error: "Unauthorized" }, 401) };
+  }
+  const authEmail = getConfirmedAuthEmail(authUserData.user);
+
   const admin = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -64,6 +78,7 @@ export async function requireCallerProfile(
     profile: {
       userId,
       email: profile.email as string,
+      authEmail,
       name: (profile.name as string | null) ?? null,
       currencyCode: (profile.currency_code as string | null) ?? null,
     },

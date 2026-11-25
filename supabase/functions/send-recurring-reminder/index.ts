@@ -31,7 +31,10 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const auth = await requireCallerProfile(req);
     if ("error" in auth) return auth.error;
-    const { email, name } = auth.profile;
+    const { authEmail, name } = auth.profile;
+    if (!authEmail) {
+      return jsonResponse({ error: "A confirmed account email is required" }, 403);
+    }
 
     const data = await req.json().catch(() => null) as RecurringReminderRequest | null;
     if (
@@ -193,7 +196,7 @@ const handler = async (req: Request): Promise<Response> => {
       },
       body: JSON.stringify({
         from: "FinTrack <onboarding@resend.dev>",
-        to: [email],
+        to: [authEmail],
         subject: `⏰ ${transactions.length} Payment${transactions.length > 1 ? 's' : ''} Due Soon - ${formatCurrency(totalExpenses, currency)}`,
         html: htmlContent,
       }),

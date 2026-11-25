@@ -21,7 +21,10 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const auth = await requireCallerProfile(req);
     if ("error" in auth) return auth.error;
-    const { email, name, userId } = auth.profile;
+    const { authEmail, name, userId } = auth.profile;
+    if (!authEmail) {
+      return jsonResponse({ error: "A confirmed account email is required" }, 403);
+    }
 
     const body = await req.json().catch(() => null) as ThresholdAlertRequest | null;
     if (
@@ -124,7 +127,7 @@ const handler = async (req: Request): Promise<Response> => {
       },
       body: JSON.stringify({
         from: "FinTrack <onboarding@resend.dev>",
-        to: [email],
+        to: [authEmail],
         subject: isSpending ? "⚠️ Spending limit crossed" : "⚠️ Emergency fund running low",
         html: htmlContent,
       }),
