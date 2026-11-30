@@ -491,22 +491,26 @@ html[data-reduced-motion="on"] .nav-runline {
   .avatar-rainbow-ring {
     position: relative;
     isolation: isolate;
-    padding: 3px;
+    display: inline-flex;
+    padding: 2px;
     border-radius: 9999px;
     overflow: hidden;
   }
   .avatar-rainbow-ring::before {
     content: '';
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 220%;
-    aspect-ratio: 1 / 1;
-    transform: translate(-50%, -50%);
+    inset: 0;
+    border-radius: inherit;
     background: var(--runlight-gradient);
-    animation: runlight-rotate var(--runlight-duration) linear infinite;
-    z-index: -1;
+    animation: rainbow-spin var(--runlight-duration) linear infinite;
+    transform-origin: center;
+    z-index: 0;
     pointer-events: none;
+    will-change: transform;
+  }
+  .avatar-rainbow-ring > * {
+    position: relative;
+    z-index: 1;
   }
 
 }

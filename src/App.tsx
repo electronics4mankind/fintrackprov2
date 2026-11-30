@@ -35,6 +35,7 @@ import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import CategoriesManager from "./pages/CategoriesManager";
 import SeoChecker from "./pages/SeoChecker";
+import Investments from "./pages/Investments";
 import { BuildUpdateBanner } from "@/components/BuildUpdateBanner";
 
 const queryClient = new QueryClient();
@@ -66,6 +67,7 @@ const App = () => (
               <Route path="/emergency-fund" element={<EmergencyFund />} />
               <Route path="/other-accounts" element={<OtherAccounts />} />
               <Route path="/other-accounts/:id" element={<OtherAccountDetail />} />
+              <Route path="/investments" element={<Investments />} />
               <Route path="/import-sms" element={<ImportSMS />} />
               <Route path="/spending-goals" element={<SpendingGoals />} />
               <Route path="/upcoming" element={<Upcoming />} />

@@ -4,7 +4,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { RouteSeo } from '@/components/Seo';
 import { SEO_ROUTES, TITLE_MAX, DESCRIPTION_MAX, canonicalFor } from '@/lib/seoRoutes';
 
-const MAIN_ROUTES = ['/', '/auth', '/dashboard', '/reports', '/about', '/faq', '/contact', '/help'];
+const MAIN_ROUTES = ['/', '/auth', '/dashboard', '/reports', '/investments', '/about', '/faq', '/contact', '/help'];
 
 const meta = (selector: string) =>
   document.head.querySelector<HTMLMetaElement>(selector)?.getAttribute('content') ?? '';

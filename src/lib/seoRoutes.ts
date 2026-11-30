@@ -119,6 +119,13 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     noindex: true,
   },
   {
+    path: '/investments',
+    title: 'Investment Portfolio — FinTrack',
+    description:
+      'Track PPF, EPF, SIP, Gold ETF and other investments with portfolio values, returns and monthly contributions.',
+    noindex: true,
+  },
+  {
     path: '/import-sms',
     title: 'Import Transactions from SMS — FinTrack',
     description:

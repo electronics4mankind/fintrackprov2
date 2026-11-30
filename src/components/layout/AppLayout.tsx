@@ -4,6 +4,8 @@ import { useApp } from '@/contexts/AppContext';
 import { Navigate } from 'react-router-dom';
 import { useRecurringTransactions } from '@/hooks/useRecurringTransactions';
 import { useRecurringEmailReminders } from '@/hooks/useRecurringEmailReminders';
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { DesktopSidebar } from './DesktopSidebar';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -29,10 +31,17 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="pb-24">
-        {children}
-      </main>
-      <BottomNav />
+      <SidebarProvider defaultOpen>
+        <div className="flex min-h-svh w-full">
+          <DesktopSidebar />
+          <SidebarInset className="min-w-0 pb-24 md:pb-0">
+            {children}
+          </SidebarInset>
+        </div>
+        <div className="md:hidden">
+          <BottomNav />
+        </div>
+      </SidebarProvider>
     </div>
   );
 }

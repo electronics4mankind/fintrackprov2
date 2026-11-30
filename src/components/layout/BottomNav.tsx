@@ -20,6 +20,7 @@ import {
   CalendarClock,
   Bell,
   TrendingDown,
+  TrendingUp,
   ShieldCheck,
   Landmark,
   MessageSquareText,
@@ -189,7 +190,7 @@ export function BottomNav() {
   return (
     <>
       {/* Bottom Nav — dark bar with raised center Home button */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 safe-area-pb pointer-events-none">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 safe-area-pb pointer-events-none md:hidden">
         <div className="relative max-w-screen-xl mx-auto pointer-events-auto">
           {/* Bar — follows the active theme */}
           <div className="mx-0 bg-card text-card-foreground border-t border-border/60 shadow-[0_-4px_20px_hsl(var(--foreground)/0.12)]">
@@ -256,6 +257,18 @@ export function BottomNav() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium">Emergency Fund</p>
                   <p className="text-sm text-muted-foreground">Your safety net savings</p>
+                </div>
+              </button>
+              <button
+                onClick={() => { navigate('/investments'); setMenuOpen(false); }}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br from-primary/10 to-accent/10 hover:from-primary/20 hover:to-accent/20 text-left border border-primary/20"
+              >
+                <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-5 h-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium">Investments</p>
+                  <p className="text-sm text-muted-foreground">Track your portfolio and contributions</p>
                 </div>
               </button>
               <button
