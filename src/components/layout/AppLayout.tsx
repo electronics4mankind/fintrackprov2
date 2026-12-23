@@ -33,12 +33,14 @@ export function AppLayout({ children }: AppLayoutProps) {
     <div className="min-h-screen bg-background">
       <SidebarProvider defaultOpen>
         <div className="flex min-h-svh w-full">
-          <DesktopSidebar />
-          <SidebarInset className="min-w-0 pb-24 md:pb-0">
+          <div className="hidden lg:block">
+            <DesktopSidebar />
+          </div>
+          <SidebarInset className="min-w-0 pb-24 lg:pb-0">
             {children}
           </SidebarInset>
         </div>
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <BottomNav />
         </div>
       </SidebarProvider>

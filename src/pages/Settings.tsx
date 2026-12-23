@@ -14,7 +14,7 @@ import { CURRENCIES, Currency } from '@/types';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { goBackToMore } from '@/lib/navigation';
+import { goBackToDashboard } from '@/lib/navigation';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { EmailNotificationSettings } from '@/components/settings/EmailNotificationSettings';
 import { SecurityOverview } from '@/components/settings/SecurityOverview';
@@ -131,9 +131,9 @@ export default function Settings() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => goBackToMore(navigate)}
+            onClick={() => goBackToDashboard(navigate)}
             className="shrink-0"
-            aria-label="Back to More"
+            aria-label="Back to Home"
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>

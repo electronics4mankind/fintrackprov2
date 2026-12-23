@@ -13,6 +13,14 @@ export function goBackToMore(navigate: NavigateFunction) {
   navigate('/dashboard');
 }
 
+/** Return to the dashboard without reopening the More sheet. */
+export function goBackToDashboard(navigate: NavigateFunction) {
+  try {
+    sessionStorage.removeItem(MORE_FLAG);
+  } catch {}
+  navigate('/dashboard', { replace: true });
+}
+
 export function consumeMoreFlag(): boolean {
   try {
     if (sessionStorage.getItem(MORE_FLAG) === '1') {
